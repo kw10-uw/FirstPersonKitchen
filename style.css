@@ -90,7 +90,7 @@ button:focus-visible { outline:3px solid var(--orange); outline-offset:3px; }
 /* Original ink-and-paper visual treatment for the illustrated kitchen. */
 #game::after {
   content:""; position:absolute; inset:0; z-index:30; pointer-events:none;
-  background-image:url("./paper-grain.png?v=4"); background-repeat:repeat;
+  background-image:url("./paper-grain.png?v=5"); background-repeat:repeat;
   opacity:.26; mix-blend-mode:multiply;
 }
 .brand strong { font-family:Georgia,serif; font-style:italic; font-weight:900; letter-spacing:-.8px; }

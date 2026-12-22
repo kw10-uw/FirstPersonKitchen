@@ -1,25 +1,25 @@
 # Line Cook — Mini Kitchen
 
-**FirstPersonKitchen · prototyp 0.4**
+**FirstPersonKitchen · prototyp 0.5**
 
-Mobilny symulator pracy kucharza w pierwszej osobie. Gracz patrzy pod kątem około 76° w dół na blat, jakby pochylał się nad przygotowywanym daniem i trzyma telefon płasko, ekranem do góry pod klatką piersiową. Ekran ma pionowy układ, a sterowanie odbywa się jedną ręką: wystarczy obracać się w miejscu. Grafika przedstawia oryginalną mini kuchnię inspirowaną estetyką kreskówek z lat 30., z ręcznie projektowanymi ilustracjami składników, narzędzi i naczyń, tuszowymi konturami, kreskowaniem i fakturą papieru.
+Mobilny symulator pracy kucharza w pierwszej osobie. Gracz trzyma telefon płasko, ekranem do góry pod klatką piersiową. Kamera jest pochylona niemal pionowo w dół i znajduje się blisko blatu. Obracając się w miejscu, gracz widzi następny przedmiot wycentrowany pod sobą. Nachylenie telefonu nie jest potrzebne do zmiany widoku. Gra ma pionowy układ i oryginalną grafikę z tuszowymi ilustracjami inspirowanymi kreskówkami z lat 30.
 
 ## Serwis
 
-1. **Sałatka z pomidora i ogórka** — pokrój oba warzywa, przełóż na talerz i wydaj.
-2. **Jajko sadzone** — wbij jajko na patelnię, usmaż i podaj.
-3. **Zupa grzybowa** — pokrój pieczarkę, wrzuć do garnka z bulionem, gotuj i podaj w misce.
-4. **Naleśnik z patelni** — wlej ciasto, usmaż pierwszą stronę, przewróć naleśnik, dosmaż i wydaj.
+1. **Tost z serem** — ułóż chleb i ser na patelni, przypiecz pierwszą stronę, przewróć i dosmaż.
+2. **Makaron pomidorowy** — ugotuj makaron, pokrój pomidora, zredukuj sos na patelni i połącz z makaronem.
+3. **Pieczarki na maśle** — pokrój pieczarkę, przełóż na patelnię, dodaj masło i podsmaż.
+4. **Omlet z papryką** — wbij jajko, pokrój i dodaj paprykę, usmaż i przewróć omlet.
 
-Zegar mierzy czas wszystkich czterech zamówień. Rekord zapisuje się lokalnie.
+Każde zamówienie uzupełnia tackę o potrzebne składniki. Zegar mierzy czas wszystkich czterech zamówień. Rekord zapisuje się lokalnie.
 
 ## Sterowanie
 
 - Wybierz **Graj ruchem** i udziel zgody na czujniki. Obrót ciała i telefonu wokół osi pionowej zmienia kierunek patrzenia. Przycisk **◎** kalibruje bieżącą orientację.
-- Wskazówka u dołu ekranu pokaże, w którą stronę obrócić się po kolejny przedmiot. Dotknij centralnego przycisku kciukiem lub dotknij przedmiotu na ekranie.
+- Wskazówka u dołu ekranu pokaże, w którą stronę obrócić się po kolejny przedmiot. Gdy skierujesz się w jego stronę, znajdzie się bezpośrednio pod kamerą. Dotknij centralnego przycisku kciukiem lub dotknij przedmiotu na ekranie.
 - Po podniesieniu noża wykonaj trzy krótkie ruchy góra–dół, jak przy krojeniu. Gra śledzi pionowe przyspieszenie telefonu, a przy braku danych z akcelerometru używa zmiany pochylenia.
-- Gdy pierwsza strona naleśnika jest gotowa, wykonaj krótki ruch telefonem do góry, aby przewrócić naleśnik.
-- W trybie dotyku przesuwaj palcem po ekranie lub po centralnym przycisku. Krój trzema dotknięciami, a naleśnik przewróć przyciskiem. Na komputerze działają również strzałki, E (interakcja) oraz C (krojenie).
+- Gdy pierwsza strona tostu lub omletu jest gotowa, wykonaj krótki ruch telefonem do góry, aby przewrócić potrawę.
+- W trybie dotyku przesuwaj palcem po ekranie lub po centralnym przycisku. Krój trzema dotknięciami, a potrawę przewróć przyciskiem. Na komputerze działają również strzałki, E (interakcja) oraz C (krojenie).
 
 ## Uruchomienie
 

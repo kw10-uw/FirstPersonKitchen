@@ -19,7 +19,7 @@
   scene.background = new T.Color('#e8c894');
   const camera = new T.PerspectiveCamera(72,1,.045,15);
   camera.rotation.order = 'YXZ';
-  camera.position.set(0,2.48,0);
+  camera.position.set(0,1.96,0);
   scene.add(camera);
   const world = new T.Group();
   scene.add(world);
@@ -177,24 +177,25 @@
   function register(node,id,label){
     node.userData.target={id,label,node};interactables.push(node);return node;
   }
-  const labels={tomato:'Pomidor',cucumber:'Ogórek',egg:'Jajko',mushroom:'Pieczarka',batter:'Ciasto na naleśniki',
-    knife:'Nóż',cookedEgg:'Jajko sadzone',cookedSoup:'Zupa grzybowa',cookedPancake:'Naleśnik'};
-  function vegetable(type,parent){
-    const sizes={tomato:.43,cucumber:.56,egg:.37,mushroom:.45,batter:.43};
+  const labels={bread:'Chleb',cheese:'Ser',pastaDry:'Suchy makaron',tomato:'Pomidor',
+    mushroom:'Pieczarka',butter:'Masło',egg:'Jajko',pepper:'Papryka',knife:'Nóż',
+    toast:'Tost z serem',pastaCooked:'Ugotowany makaron',sauce:'Sos pomidorowy',
+    friedMushrooms:'Pieczarki na maśle',omelet:'Omlet z papryką'};
+  function ingredientArt(type,parent){
+    const sizes={bread:.47,cheese:.40,pastaDry:.48,tomato:.43,mushroom:.45,butter:.36,egg:.37,pepper:.43};
     const size=sizes[type];
     art.plane(type,size,size,parent,0,.026,0);
   }
-  function item(id,x,y,z,rotation=0){
-    const node=register(group(x,y,z),id,labels[id]);node.rotation.y=rotation;
-    vegetable(id,node);
+  function item(id,z,rotation=0){
+    const x=-1.56,y=1.075,node=register(group(x,y,z),id,labels[id]);node.rotation.y=rotation;
+    ingredientArt(id,node);
     return {id,node,home:new T.Vector3(x,y,z),rotation,chopped:false};
   }
   const ingredients={
-    tomato:item('tomato',-1.56,1.075,.44),
-    cucumber:item('cucumber',-1.56,1.075,0,Math.PI/2),
-    egg:item('egg',-1.56,1.075,-.44),
-    mushroom:item('mushroom',-1.63,1.04,1.02),
-    batter:item('batter',-1.63,1.04,-1.02)
+    bread:item('bread',.32,Math.PI/2),cheese:item('cheese',-.32,Math.PI/2),
+    pastaDry:item('pastaDry',.32,Math.PI/2),tomato:item('tomato',-.32),
+    mushroom:item('mushroom',.32,Math.PI/2),butter:item('butter',-.32),
+    egg:item('egg',.32,Math.PI/2),pepper:item('pepper',-.32,Math.PI/2)
   };
   // Two small dishes sit at the corners of the same continuous counter.
   for(const z of [-1.02,1.02]){
@@ -232,24 +233,10 @@
   const plateFood=group(0,.065,0,plate);
   const panFood=group(0,.078,0,pan);
   const potFood=group(0,.115,0,pot);
-  function bowl(parent){
-    art.plane('bowl',.72,.72,parent,0,.012,0);
-  }
-  function setServingDish(soup){
-    clear(servingDish);plateFood.position.y=.045;
-    plate.userData.target.label=soup?'Miska':'Talerz';
-    if(soup)bowl(servingDish);
-    else art.plane('plate',.82,.82,servingDish,0,.015,0);
-  }
-  setServingDish(false);
-  function eggFood(parent,cooked){
-    return art.plane(cooked?'eggFried':'eggRaw',.47,.47,parent,0,.014,0);
-  }
-  function soupFood(parent,cooked){
-    return art.plane(cooked?'soup':'soupRaw',.48,.48,parent,0,.012,0);
-  }
-  function pancakeFood(parent,browned=false){
-    return art.plane(browned?'pancake':'batterFlat',.50,.50,parent,0,.013,0);
+  art.plane('plate',.82,.82,servingDish,0,.015,0);
+  plateFood.position.y=.045;
+  function dishArt(kind,parent,size=.51){
+    return art.plane(kind,size,size,parent,0,.014,0);
   }
   function drawSteam(parent){
     const g=group(0,.1,0,parent);
@@ -266,27 +253,28 @@
   const panSteam=drawSteam(pan),potSteam=drawSteam(pot);
   function choppedPieces(type,parent,count=5){
     const g=group(0,0,0,parent);
-    const kind=type==='tomato'?'tomatoSlice':type==='cucumber'?'cucumberSlice':'mushroomSlice';
+    const kind={tomato:'tomatoSlice',pepper:'pepperSlice',mushroom:'mushroomSlice'}[type];
     for(let i=0;i<count;i++){
       const x=(i%3-1)*.12,z=(Math.floor(i/3)-.4)*.12;
       art.plane(kind,.16,.16,g,x,.018+i*.002,z,i*.45);
     }
     return g;
   }
-  const cooked={id:'cookedEgg',node:group(0,0,0)};
-  eggFood(cooked.node,true);cooked.node.visible=false;
-  const cookedSoup={id:'cookedSoup',node:group(0,0,0)};
-  bowl(cookedSoup.node);soupFood(group(0,.033,0,cookedSoup.node),true);cookedSoup.node.visible=false;
-  const cookedPancake={id:'cookedPancake',node:group(0,0,0)};
-  pancakeFood(cookedPancake.node,true);cookedPancake.node.visible=false;
+  function cookedItem(id){
+    const node=group(0,0,0);dishArt(id,node);node.visible=false;return {id,node};
+  }
+  const cooked={
+    toast:cookedItem('toast'),pasta:cookedItem('pastaCooked'),sauce:cookedItem('sauce'),
+    mushrooms:cookedItem('friedMushrooms'),omelet:cookedItem('omelet')
+  };
   const highlight=art.plane('focus',.51,.51,world);highlight.visible=false;
 
-  // Each operation advances a clear, one-thumb sequence while sharing a single workspace.
+  // New menu ingredients are replenished for each order on the same small tray.
   const recipes=[
-    {name:'Sałatka z pomidora i ogórka',steps:5},
-    {name:'Jajko sadzone',steps:4},
-    {name:'Zupa grzybowa',steps:5},
-    {name:'Naleśnik z patelni',steps:5}
+    {name:'Tost z serem',steps:5,ingredients:['bread','cheese']},
+    {name:'Makaron pomidorowy',steps:6,ingredients:['pastaDry','tomato']},
+    {name:'Pieczarki na maśle',steps:5,ingredients:['mushroom','butter']},
+    {name:'Omlet z papryką',steps:6,ingredients:['egg','pepper']}
   ];
   const stages=[];
   function cuttingStages(phase,step,id,label,destination,transfer,transferTask){
@@ -301,37 +289,75 @@
       {phase,step:step+1,target:destination,task:transferTask,action:'Przełóż',run:transfer}
     );
   }
-  cuttingStages(0,0,'tomato','pomidora',plate,plateItem,'Przenieś pomidora na talerz');
-  cuttingStages(0,2,'cucumber','ogórka',plate,plateItem,'Przenieś ogórka na talerz');
+  function addCook(phase,step,target,task,duration,kind,message){
+    const isPot=target===pot,container=isPot?potFood:panFood;
+    stages.push({phase,step,target,task,action:isPot?'Gotowanie':'Smażenie',type:'cook',
+      duration,glow:isPot?potGlow:burnerGlow,steam:isPot?potSteam:panSteam,
+      done:()=>{if(kind)showCooked(container,g=>dishArt(kind,g),message);else toast(message);}
+    });
+  }
+  function addServe(phase,step,food,container,task){
+    const target=container===potFood?pot:pan;
+    stages.push(
+      {phase,step,target,task,action:'Podnieś',run:()=>takeCooked(food,container)},
+      {phase,step,target:plate,task:'Przełóż danie na talerz',action:'Przełóż',run:plateItem},
+      {phase,step,target:plate,task:'Wydaj danie',action:'Wydaj',type:'serve',run:serve}
+    );
+  }
+  // 1. Toast: assemble, toast one side, flip, finish.
   stages.push(
-    {phase:0,step:4,target:plate,task:'Wydaj sałatkę',action:'Wydaj',type:'serve',run:serve},
-    {phase:1,step:0,target:ingredients.egg.node,task:'Podnieś jajko',action:'Podnieś',run:()=>pick(ingredients.egg)},
-    {phase:1,step:0,target:pan,task:'Wbij jajko na patelnię',action:'Wbij jajko',run:()=>startCooking(panFood,burnerGlow,panSteam,g=>eggFood(g,false))},
-    {phase:1,step:1,target:pan,task:'Poczekaj, aż jajko się usmaży',action:'Smażenie',type:'cook',duration:6,glow:burnerGlow,steam:panSteam,done:()=>showCooked(panFood,g=>eggFood(g,true),'Jajko usmażone!')},
-    {phase:1,step:2,target:pan,task:'Podnieś jajko z patelni',action:'Podnieś',run:()=>takeCooked(cooked,panFood)},
-    {phase:1,step:2,target:plate,task:'Przenieś jajko na talerz',action:'Przełóż',run:plateItem},
-    {phase:1,step:3,target:plate,task:'Wydaj jajko',action:'Wydaj',type:'serve',run:serve}
+    {phase:0,step:0,target:ingredients.bread.node,task:'Podnieś kromkę chleba',action:'Podnieś',run:()=>pick(ingredients.bread)},
+    {phase:0,step:0,target:pan,task:'Połóż chleb na patelni',action:'Połóż',run:()=>placeFood(panFood,g=>dishArt('bread',g))},
+    {phase:0,step:1,target:ingredients.cheese.node,task:'Podnieś ser',action:'Podnieś',run:()=>pick(ingredients.cheese)},
+    {phase:0,step:1,target:pan,task:'Połóż ser na chlebie',action:'Połóż ser',run:()=>placeFood(panFood,g=>dishArt('toastRaw',g),true)}
   );
-  cuttingStages(2,0,'mushroom','pieczarkę',pot,()=>startCooking(potFood,potGlow,potSteam,g=>soupFood(g,false)),'Wrzuć pieczarkę do garnka');
+  addCook(0,2,pan,'Przypiecz tost z jednej strony',4,null,'Czas przewrócić tost!');
+  stages.push({phase:0,step:3,target:pan,task:'Przewróć tost',action:'Przewróć',type:'flip',run:()=>flipFood('toast')});
+  addCook(0,3,pan,'Dosmaż tost i roztop ser',4,'toast','Tost jest gotowy!');
+  addServe(0,4,cooked.toast,panFood,'Podnieś gotowy tost');
+
+  // 2. Pasta: boil, then prepare a tomato sauce on the pan and combine on the plate.
   stages.push(
-    {phase:2,step:2,target:pot,task:'Gotuj zupę na wolnym ogniu',action:'Gotowanie',type:'cook',duration:7,glow:potGlow,steam:potSteam,done:()=>showCooked(potFood,g=>soupFood(g,true),'Zupa jest gotowa!')},
-    {phase:2,step:3,target:pot,task:'Nabierz zupę do miski',action:'Nabierz zupę',run:()=>takeCooked(cookedSoup,potFood)},
-    {phase:2,step:3,target:plate,task:'Postaw miskę na blacie',action:'Postaw',run:plateItem},
-    {phase:2,step:4,target:plate,task:'Wydaj zupę',action:'Wydaj',type:'serve',run:serve},
-    {phase:3,step:0,target:ingredients.batter.node,task:'Podnieś dzbanek z ciastem',action:'Podnieś',run:()=>pick(ingredients.batter)},
-    {phase:3,step:0,target:pan,task:'Wlej ciasto na patelnię',action:'Wlej ciasto',run:()=>startCooking(panFood,burnerGlow,panSteam,g=>pancakeFood(g,false))},
-    {phase:3,step:1,target:pan,task:'Usmaż naleśnik z jednej strony',action:'Smażenie',type:'cook',duration:4,glow:burnerGlow,steam:panSteam,done:()=>toast('Czas przewrócić naleśnik!')},
-    {phase:3,step:2,target:pan,task:'Przewróć naleśnik',action:'Przewróć',type:'flip',run:flipPancake},
-    {phase:3,step:3,target:pan,task:'Dosmaż naleśnik z drugiej strony',action:'Smażenie',type:'cook',duration:4,glow:burnerGlow,steam:panSteam,done:()=>toast('Naleśnik gotowy!')},
-    {phase:3,step:4,target:pan,task:'Podnieś naleśnik',action:'Podnieś',run:()=>takeCooked(cookedPancake,panFood)},
-    {phase:3,step:4,target:plate,task:'Połóż naleśnik na talerzu',action:'Połóż',run:plateItem},
-    {phase:3,step:4,target:plate,task:'Wydaj naleśnik',action:'Wydaj',type:'serve',run:serve}
+    {phase:1,step:0,target:ingredients.pastaDry.node,task:'Podnieś suchy makaron',action:'Podnieś',run:()=>pick(ingredients.pastaDry)},
+    {phase:1,step:0,target:pot,task:'Wrzuć makaron do wody',action:'Wrzuć',run:()=>placeFood(potFood,g=>dishArt('pastaDry',g),true)}
   );
+  addCook(1,1,pot,'Ugotuj makaron',6,'pastaCooked','Makaron ugotowany!');
+  stages.push(
+    {phase:1,step:1,target:pot,task:'Wyjmij ugotowany makaron',action:'Podnieś',run:()=>takeCooked(cooked.pasta,potFood)},
+    {phase:1,step:1,target:plate,task:'Połóż makaron na talerzu',action:'Przełóż',run:plateItem}
+  );
+  cuttingStages(1,2,'tomato','pomidora',pan,()=>placeFood(panFood,g=>dishArt('sauceRaw',g),true),'Wrzuć pomidora na patelnię');
+  addCook(1,4,pan,'Zredukuj sos pomidorowy',5,'sauce','Sos pomidorowy gotowy!');
+  stages.push(
+    {phase:1,step:5,target:pan,task:'Nabierz sos pomidorowy',action:'Nabierz',run:()=>takeCooked(cooked.sauce,panFood)},
+    {phase:1,step:5,target:plate,task:'Polej makaron sosem',action:'Polej',run:plateItem},
+    {phase:1,step:5,target:plate,task:'Wydaj makaron',action:'Wydaj',type:'serve',run:serve}
+  );
+  // 3. Mushrooms: chop, add butter and sauté.
+  cuttingStages(2,0,'mushroom','pieczarkę',pan,()=>placeFood(panFood,g=>choppedPieces('mushroom',g)),'Przenieś pieczarkę na patelnię');
+  stages.push(
+    {phase:2,step:2,target:ingredients.butter.node,task:'Podnieś kawałek masła',action:'Podnieś',run:()=>pick(ingredients.butter)},
+    {phase:2,step:2,target:pan,task:'Dodaj masło do pieczarek',action:'Dodaj masło',run:()=>placeFood(panFood,g=>dishArt('mushroomsButter',g),true)}
+  );
+  addCook(2,3,pan,'Podsmaż pieczarki na maśle',5,'friedMushrooms','Pieczarki są gotowe!');
+  addServe(2,4,cooked.mushrooms,panFood,'Podnieś smażone pieczarki');
+
+  // 4. Omelet: add the egg and chopped pepper, fry both sides.
+  stages.push(
+    {phase:3,step:0,target:ingredients.egg.node,task:'Podnieś jajko',action:'Podnieś',run:()=>pick(ingredients.egg)},
+    {phase:3,step:0,target:pan,task:'Wbij jajko na patelnię',action:'Wbij jajko',run:()=>placeFood(panFood,g=>dishArt('eggRaw',g))}
+  );
+  cuttingStages(3,1,'pepper','paprykę',pan,()=>placeFood(panFood,g=>dishArt('omeletRaw',g),true),'Dodaj paprykę do jajka');
+  addCook(3,3,pan,'Usmaż omlet z jednej strony',4,null,'Czas przewrócić omlet!');
+  stages.push({phase:3,step:4,target:pan,task:'Przewróć omlet',action:'Przewróć',type:'flip',run:()=>flipFood('omelet')});
+  addCook(3,4,pan,'Dosmaż omlet',4,'omelet','Omlet gotowy!');
+  addServe(3,5,cooked.omelet,panFood,'Podnieś gotowy omlet');
   let stageIndex=0,served=0,elapsed=0,started=false,paused=false,finished=false;
   let held=null,boardItem=null,cuts=0,cookTime=0,knifeSwing=0,flipTime=0,toastTimer;
-  let motion=false,sensorAvailable=false,raw=null,reference=null,baseYaw=0,baseBeta=0;
-  const DOWNWARD_VIEW=-1.33;
-  const LEAN=1.13,VIEW_HEIGHT=2.48;
+  let motion=false,sensorAvailable=false,raw=null,reference=null,baseYaw=0;
+  const DOWNWARD_VIEW=-1.50;
+  const LEAN=1.50,VIEW_HEIGHT=1.96;
+  const cameraGoal=new T.Vector3();
   let yaw=0,pitch=DOWNWARD_VIEW,lastOrientationTime=0,lastMotionTime=0,gravityEstimate=null;
   let gestureSign=0,gestureArmed=true,lastCutAt=-Infinity,lastYawSpeed=0;
   const clamp=T.MathUtils.clamp;
@@ -348,17 +374,17 @@
     held=null;boardItem=null;cuts=0;cookTime=0;knifeSwing=0;flipTime=0;
     for(const it of Object.values(ingredients)){
       world.add(it.node);it.node.visible=true;it.node.position.copy(it.home);it.node.scale.setScalar(1);it.node.rotation.set(0,it.rotation,0);
-      it.chopped=false;it.node.userData.target.label=labels[it.id];clear(it.node);vegetable(it.id,it.node);
+      it.chopped=false;it.node.userData.target.label=labels[it.id];clear(it.node);ingredientArt(it.id,it.node);
     }
     world.add(knife.node);knife.node.visible=true;knife.node.position.copy(knife.home);knife.node.scale.setScalar(1);knife.node.rotation.set(0,knife.rotation,0);
-    for(const food of [cooked,cookedSoup,cookedPancake]){
+    for(const food of Object.values(cooked)){
       world.add(food.node);food.node.visible=false;food.node.scale.setScalar(1);
     }
     clear(plateFood);clear(panFood);clear(potFood);
-    setServingDish(false);burnerGlow.visible=potGlow.visible=panSteam.visible=potSteam.visible=false;
+    revealIngredients(0);burnerGlow.visible=potGlow.visible=panSteam.visible=potSteam.visible=false;
     panFood.position.y=.078;panFood.rotation.set(0,0,0);
     // Point toward the first ingredient; the player's real pose becomes this initial heading.
-    world.updateMatrixWorld(true);yaw=headingTo(ingredients.tomato.node);pitch=DOWNWARD_VIEW;recenter(false);resetGesture();
+    world.updateMatrixWorld(true);yaw=headingTo(ingredients.bread.node);pitch=DOWNWARD_VIEW;setCamera(1);recenter(false);resetGesture();
     $('intro').hidden=true;$('pause-menu').hidden=true;$('finish').hidden=true;$('hud').hidden=false;
     modeUI();updateHud();toast('Pierwsze zamówienie!');
   }
@@ -374,7 +400,7 @@
     $('dish').textContent=recipe.name;$('order-number').textContent='0'+(s.phase+1);
     $('score').textContent=served+'/'+recipes.length;$('held-name').textContent=heldLabel();
     $('ticket-label').textContent=s.type==='cook'?(s.target===pot?'GOTOWANIE':'SMAŻENIE'):'DO ZROBIENIA';
-    $('task').textContent=s.type==='chop'?(motion?'Krój ruchem telefonu':'Krój: dotknij 3 razy'):s.type==='flip'?(motion?'Podrzuć naleśnik ruchem telefonu':'Przewróć naleśnik'):s.task;
+    $('task').textContent=s.type==='chop'?(motion?'Krój ruchem telefonu':'Krój: dotknij 3 razy'):s.type==='flip'?(motion?'Przewróć danie ruchem telefonu':s.task):s.task;
     $('steps').replaceChildren(...Array.from({length:recipe.steps},(_,i)=>{
       const el=document.createElement('i');el.className=i<s.step?'done':i===s.step?'current':'';return el;
     }));
@@ -398,48 +424,52 @@
   function plateItem(){
     const it=releaseTo(world,new T.Vector3(0,0,0));
     it.node.visible=false;
-    if(it.id==='cookedEgg')eggFood(plateFood,true);
-    else if(it.id==='cookedSoup')soupFood(plateFood,true);
-    else if(it.id==='cookedPancake')pancakeFood(plateFood,true);
-    else{
-      const food=choppedPieces(it.id,plateFood);
-      food.position.x=it.id==='tomato'?-.13:.13;
-    }
+    if(it.id==='sauce'){clear(plateFood);dishArt('pastaSauce',plateFood,.60);}
+    else dishArt(it.id,plateFood,.59);
     advance();
   }
-  function startCooking(container,glow,steam,buildFood){
+  function placeFood(container,buildFood,heat=false){
     const it=releaseTo(world,held.home);it.node.visible=false;
-    cookTime=0;clear(container);buildFood(container);glow.visible=steam.visible=true;advance();
+    clear(container);buildFood(container);
+    if(heat){
+      cookTime=0;
+      const isPot=container===potFood;
+      (isPot?potGlow:burnerGlow).visible=true;
+      (isPot?potSteam:panSteam).visible=true;
+    }
+    advance();
   }
   function showCooked(container,buildFood,message){
     clear(container);buildFood(container);toast(message);
   }
   function takeCooked(food,container){clear(container);pick(food);}
-  function flipPancake(){
-    clear(panFood);pancakeFood(panFood,true);flipTime=.65;
+  function flipFood(kind){
+    clear(panFood);dishArt(kind,panFood);flipTime=.65;
     cookTime=0;burnerGlow.visible=panSteam.visible=true;
     if(navigator.vibrate)navigator.vibrate(45);
-    toast('Przewrócony!');advance();
+    toast('Przewrócone!');advance();
+  }
+  function revealIngredients(phase){
+    const available=new Set(recipes[phase].ingredients);
+    for(const it of Object.values(ingredients))it.node.visible=available.has(it.id);
   }
   function serve(){
     served++;
     if(navigator.vibrate)navigator.vibrate([30,25,55]);
     clear(plateFood);
-    if(served<recipes.length){
-      setServingDish(served===2);toast('Danie wydane! Kolejne zamówienie.');
-    }
+    if(served<recipes.length){revealIngredients(served);toast('Danie wydane! Kolejne zamówienie.');}
     advance();
   }
   function finish(){
     finished=true;
     let best=elapsed;
-    try{best=Math.min(Number(localStorage.getItem('linecook-best-v3')||Infinity),elapsed);localStorage.setItem('linecook-best-v3',String(best));}catch(e){}
+    try{best=Math.min(Number(localStorage.getItem('linecook-best-v5')||Infinity),elapsed);localStorage.setItem('linecook-best-v5',String(best));}catch(e){}
     $('result').textContent=served+'/'+recipes.length+' zamówienia wydane. Czas '+formatTime(elapsed)+'. Rekord '+formatTime(best)+'.';
     $('finish').hidden=false;$('hud').hidden=true;highlight.visible=false;
   }
   function headingTo(node){const p=node.getWorldPosition(new T.Vector3());return Math.atan2(-p.x,-p.z);}
   function angleToTarget(){return wrap(headingTo(stage().target)-yaw);}
-  function inReach(){return Math.abs(angleToTarget())<.57;}
+  function inReach(){return Math.abs(angleToTarget())<.46;}
   function chop(){
     if(!started||paused||finished||stage().type!=='chop'||!inReach())return false;
     cuts++;knifeSwing=.26;
@@ -471,7 +501,7 @@
     gestureSign=0;gestureArmed=true;lastCutAt=-Infinity;gravityEstimate=null;
   }
   function recenter(show=true){
-    reference=raw?{...raw}:null;baseYaw=yaw;baseBeta=raw?.beta||0;
+    reference=raw?{...raw}:null;baseYaw=yaw;
     resetGesture();if(show)toast('Widok wycentrowany.');
   }
   function stroke(signal,threshold,now){
@@ -483,7 +513,7 @@
     const sign=Math.sign(signal);
     if(gestureSign!==0&&sign!==gestureSign)return;
     gestureSign=sign;gestureArmed=false;
-    if(type==='flip'){flipPancake();lastCutAt=now;}else if(chop())lastCutAt=now;
+    if(type==='flip'){stage().run();lastCutAt=now;}else if(chop())lastCutAt=now;
   }
   function orientation(e){
     if(![e.alpha,e.beta,e.gamma].every(v=>typeof v==='number'&&Number.isFinite(v)))return;
@@ -495,7 +525,8 @@
     if(!reference){recenter(false);return;}
     yaw=baseYaw+wrap(raw.alpha-reference.alpha);
     // Small pitch response, anchored to the downward camera view of the counter.
-    pitch=clamp(DOWNWARD_VIEW+(raw.beta-baseBeta)*.22,-1.51,-1.11);
+    // Keep the worktop directly below the phone; tilt is used only for gestures.
+    pitch=DOWNWARD_VIEW;
     if(previous&&dt>0&&dt<.3){
       lastYawSpeed=Math.abs(wrap(raw.alpha-previous.alpha)/dt);
       // Tilt gesture fallback for devices that expose orientation but not acceleration.
@@ -574,7 +605,7 @@
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;
     if(drag.moved&&!motion){
       // A single horizontal swipe turns the player without moving their feet.
-      yaw-=dx*2.7/Math.max(260,canvas.clientWidth);
+      yaw-=dx*2.45/Math.max(260,canvas.clientWidth);
     }
     drag.lastX=e.clientX;
   }
@@ -604,7 +635,7 @@
   actionButton.addEventListener('pointermove',e=>{
     if(!actionSwipe||actionSwipe.id!==e.pointerId)return;
     if(Math.abs(e.clientX-actionSwipe.x)>8)actionSwipe.moved=true;
-    if(actionSwipe.moved)yaw-=(e.clientX-actionSwipe.lastX)*2.7/Math.max(260,canvas.clientWidth);
+    if(actionSwipe.moved)yaw-=(e.clientX-actionSwipe.lastX)*2.45/Math.max(260,canvas.clientWidth);
     actionSwipe.lastX=e.clientX;
   });
   actionButton.addEventListener('pointerup',()=>{
@@ -658,8 +689,23 @@
     const scale=s.target===board||s.target===plate?1.6:s.target===pan||s.target===pot?1.36:1;
     highlight.scale.setScalar(scale);highlight.visible=ready&&!cutting&&!flipping;
   }
+  function setCamera(dt){
+    cameraGoal.set(-Math.sin(yaw)*LEAN,VIEW_HEIGHT,-Math.cos(yaw)*LEAN);
+    if(started&&!finished){
+      // As the player turns toward an item, gently center the view directly over it.
+      // No physical tilt or vertical travel is required at any stage.
+      const angle=Math.abs(angleToTarget());
+      const amount=clamp((.72-angle)/.26,0,1);
+      const p=stage().target.getWorldPosition(new T.Vector3());
+      const forward=Math.tan(Math.PI/2+DOWNWARD_VIEW)*(VIEW_HEIGHT-p.y);
+      cameraGoal.x+=(p.x+Math.sin(yaw)*forward-cameraGoal.x)*amount;
+      cameraGoal.z+=(p.z+Math.cos(yaw)*forward-cameraGoal.z)*amount;
+    }
+    camera.position.lerp(cameraGoal,1-Math.exp(-dt*20));
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+  }
   // Idle view shows the graphic cooking counter behind the intro.
-  yaw=.22;pitch=DOWNWARD_VIEW;
+  revealIngredients(0);yaw=.22;pitch=DOWNWARD_VIEW;
   let last=performance.now();
   function frame(now){
     requestAnimationFrame(frame);
@@ -692,11 +738,9 @@
       $('clock').textContent=formatTime(elapsed);
       if(!finished)guide();
     }
-    // The feet remain at the center; the camera leans out over the counter in the current direction.
-    camera.position.set(-Math.sin(yaw)*LEAN,VIEW_HEIGHT,-Math.cos(yaw)*LEAN);
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    setCamera(dt);
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
 })();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=4').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=5').catch(()=>{});
