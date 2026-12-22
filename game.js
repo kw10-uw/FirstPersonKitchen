@@ -3,6 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const T = window.THREE;
+  const art=window.LineCookArt;
   let renderer;
   try {
     renderer = new T.WebGLRenderer({canvas:$('scene'),antialias:true});
@@ -18,7 +19,7 @@
   scene.background = new T.Color('#e8c894');
   const camera = new T.PerspectiveCamera(72,1,.045,15);
   camera.rotation.order = 'YXZ';
-  camera.position.set(0,2.58,0);
+  camera.position.set(0,2.48,0);
   scene.add(camera);
   const world = new T.Group();
   scene.add(world);
@@ -136,6 +137,7 @@
     const g=group(x,0,z);g.rotation.y=a;
     box(w,.81,d,0,.48,0,palette.teal,g);
     box(w+.05,.10,d+.05,0,.95,0,palette.cream,g);
+    art.plane('counter',w+.048,d+.048,g,0,1.008,0);
     box(w,.08,d-.04,0,.10,0,palette.ink,g);
     const count=Math.max(1,Math.floor(w/.65));
     for(let i=0;i<count;i++){
@@ -178,36 +180,9 @@
   const labels={tomato:'Pomidor',cucumber:'Ogórek',egg:'Jajko',mushroom:'Pieczarka',batter:'Ciasto na naleśniki',
     knife:'Nóż',cookedEgg:'Jajko sadzone',cookedSoup:'Zupa grzybowa',cookedPancake:'Naleśnik'};
   function vegetable(type,parent){
-    const g=group(0,0,0,parent);
-    if(type==='tomato'){
-      ball(.19,0,.17,0,palette.red,g,1,.87,1);
-      const leafMat=palette.leaf;
-      cyl(.031,.035,.065,0,.325,0,leafMat,g,10);
-      for(let i=0;i<5;i++){
-        const a=i*Math.PI*2/5;
-        const leaf=ball(.096,Math.sin(a)*.078,.313,Math.cos(a)*.078,leafMat,g,.29,.11,1,10);
-        leaf.rotation.y=a;
-      }
-    }else if(type==='cucumber'){
-      const c=cyl(.102,.115,.39,0,.105,0,palette.green,g,12);c.rotation.z=Math.PI/2;
-      for(const s of [-1,1])ball(.103,s*.196,.105,0,palette.green,g,.75,1,1,12);
-      for(let i=0;i<6;i++)ball(.015,-.17+i*.06,.199,.025,palette.leaf,g,1,.45,1,8);
-    }else if(type==='egg'){
-      ball(.145,0,.147,0,'#efddba',g,.83,1.2,.83);
-    }else if(type==='mushroom'){
-      cyl(.074,.10,.20,0,.10,0,'#ebd7b4',g,16);
-      ball(.205,0,.205,0,palette.brown,g,1,.65,1);
-      cyl(.165,.102,.025,0,.165,0,'#5d422e',g,20);
-      ball(.066,-.075,.288,.052,'#ebc99a',g,1,.12,.58);
-    }else if(type==='batter'){
-      cyl(.16,.12,.27,0,.14,0,palette.cream,g,24);
-      ring(.15,.021,0,.285,0,palette.ink,g);
-      cyl(.14,.14,.012,0,.267,0,'#e6b96b',g,24);
-      const handle=ring(.075,.023,.174,.15,0,palette.coral,g);
-      handle.rotation.set(0,0,Math.PI/2);
-      const spout=box(.12,.045,.095,-.14,.28,0,palette.cream,g);spout.rotation.z=.20;
-      box(.25,.095,.17,0,.135,.015,palette.teal,g);
-    }
+    const sizes={tomato:.43,cucumber:.56,egg:.37,mushroom:.45,batter:.43};
+    const size=sizes[type];
+    art.plane(type,size,size,parent,0,.026,0);
   }
   function item(id,x,y,z,rotation=0){
     const node=register(group(x,y,z),id,labels[id]);node.rotation.y=rotation;
@@ -223,19 +198,15 @@
   };
   // Two small dishes sit at the corners of the same continuous counter.
   for(const z of [-1.02,1.02]){
-    cyl(.245,.20,.045,-1.63,1.025,z,palette.teal);
-    ring(.23,.021,-1.63,1.051,z,palette.cream);
+    art.plane('plate',.50,.50,world,-1.63,1.019,z);
   }
   const board=register(group(-.12,1.005,-1.58),'board','Deska');
   box(.91,.065,.66,0,.035,0,'#edae62',board);
-  for(let i=0;i<4;i++)box(.82,.006,.014,0,.071,-.22+i*.147,'#c27e42',board,false);
+  art.plane('board',.98,.72,board,0,.074,0);
   const knifeRest=register(group(.49,1.006,-1.54),'knifeRest','Nóż');
   box(.29,.023,.55,0,.012,0,palette.mint,knifeRest);
   const knifeNode=register(group(.49,1.035,-1.54),'knife','Nóż');
-  box(.16,.027,.39,0,.04,-.09,palette.steel,knifeNode);
-  box(.11,.075,.19,0,.045,.20,palette.coral,knifeNode);
-  box(.17,.045,.025,0,.04,.113,palette.ink,knifeNode);
-  for(let i=0;i<2;i++)ball(.013,0,.085,.15+i*.08,palette.cream,knifeNode,1,.35,1,8);
+  art.plane('knife',.63,.63,knifeNode,0,.032,0);
   const knife={id:'knife',node:knifeNode,home:new T.Vector3(.49,1.035,-1.54),rotation:.10};
   knifeNode.rotation.y=knife.rotation;
   const stove=group(1.59,1.003,0);stove.rotation.y=-Math.PI/2;
@@ -244,69 +215,41 @@
   ring(.34,.034,0,.105,0,palette.ink,stove);
   for(const x of [-.36,.36])cyl(.062,.062,.032,x,.108,.30,palette.yellow,stove,16);
   const pan=register(group(1.59,1.115,0),'pan','Patelnia');pan.rotation.y=-Math.PI/2;
-  cyl(.29,.25,.072,0,.036,0,palette.charcoal,pan);
-  ring(.28,.023,0,.075,0,palette.ink,pan);
-  box(.12,.05,.33,0,.05,.43,palette.coral,pan);
+  cyl(.275,.25,.038,0,.02,0,palette.charcoal,pan,24,false);
+  art.plane('pan',.70,.70,pan,0,.055,0);
   const burnerGlow=ring(.32,.021,1.59,1.103,0,palette.coral);
   burnerGlow.visible=false;
   const potBase=group(1.59,1.003,-.88);
   box(.79,.055,.73,0,.03,0,palette.coral,potBase);
   ring(.30,.03,0,.085,0,palette.charcoal,potBase);
   const pot=register(group(1.59,1.09,-.88),'pot','Garnek');
-  cyl(.285,.24,.25,0,.13,0,palette.teal,pot,32);
-  ring(.265,.025,0,.265,0,palette.ink,pot);
-  cyl(.248,.248,.019,0,.245,0,'#bdb59a',pot);
-  for(const x of [-.32,.32]){
-    const handle=ring(.069,.025,x,.17,0,palette.ink,pot);
-    handle.rotation.x=Math.PI/2;
-  }
+  cyl(.26,.235,.085,0,.044,0,palette.teal,pot,28,false);
+  art.plane('pot',.76,.76,pot,0,.10,0);
   const potGlow=ring(.30,.022,1.59,1.08,-.88,palette.coral);potGlow.visible=false;
   const plate=register(group(0,1.006,1.56),'plate','Talerz');
   shadow(0,1.56,.43);
   const servingDish=group(0,0,0,plate);
   const plateFood=group(0,.065,0,plate);
   const panFood=group(0,.078,0,pan);
-  const potFood=group(0,.255,0,pot);
+  const potFood=group(0,.115,0,pot);
   function bowl(parent){
-    cyl(.34,.235,.145,0,.085,0,palette.cream,parent);
-    ring(.315,.025,0,.16,0,palette.teal,parent);
+    art.plane('bowl',.72,.72,parent,0,.012,0);
   }
   function setServingDish(soup){
-    clear(servingDish);plateFood.position.y=soup ? .15 : .065;
+    clear(servingDish);plateFood.position.y=.045;
     plate.userData.target.label=soup?'Miska':'Talerz';
     if(soup)bowl(servingDish);
-    else{
-      cyl(.39,.30,.055,0,.035,0,'#f8e7c7',servingDish);
-      ring(.358,.029,0,.070,0,palette.teal,servingDish);
-    }
+    else art.plane('plate',.82,.82,servingDish,0,.015,0);
   }
   setServingDish(false);
   function eggFood(parent,cooked){
-    const g=group(0,0,0,parent);
-    ball(.21,0,.022,0,cooked?'#fff5d4':'#c3d6c3',g,1,.13,.81);
-    ball(.093,.04,.056,0,palette.yellow,g,1,.61,1);
-    return g;
+    return art.plane(cooked?'eggFried':'eggRaw',.47,.47,parent,0,.014,0);
   }
   function soupFood(parent,cooked){
-    const g=group(0,0,0,parent);
-    cyl(.245,.245,.023,0,.009,0,cooked?'#b68b53':'#d0b77d',g,30);
-    for(let i=0;i<5;i++){
-      const a=i*1.25;
-      ball(.046,Math.cos(a)*.14,.021,Math.sin(a)*.14,'#e6cc98',g,1,.32,.7);
-      if(cooked)ball(.018,Math.cos(a+.6)*.105,.028,Math.sin(a+.6)*.105,palette.leaf,g,1,.3,1);
-    }
-    return g;
+    return art.plane(cooked?'soup':'soupRaw',.48,.48,parent,0,.012,0);
   }
   function pancakeFood(parent,browned=false){
-    const g=group(0,0,0,parent);
-    cyl(.245,.235,.026,0,.019,0,browned?palette.toast:'#f0c77b',g,30);
-    if(browned){
-      for(let i=0;i<8;i++){
-        const a=i*2.39,r=.06+(i%3)*.06;
-        ball(.022,Math.cos(a)*r,.035,Math.sin(a)*r,'#8e5c36',g,1,.10,.69);
-      }
-    }
-    return g;
+    return art.plane(browned?'pancake':'batterFlat',.50,.50,parent,0,.013,0);
   }
   function drawSteam(parent){
     const g=group(0,.1,0,parent);
@@ -323,29 +266,20 @@
   const panSteam=drawSteam(pan),potSteam=drawSteam(pot);
   function choppedPieces(type,parent,count=5){
     const g=group(0,0,0,parent);
+    const kind=type==='tomato'?'tomatoSlice':type==='cucumber'?'cucumberSlice':'mushroomSlice';
     for(let i=0;i<count;i++){
       const x=(i%3-1)*.12,z=(Math.floor(i/3)-.4)*.12;
-      if(type==='tomato'){
-        ball(.095,x,.055,z,palette.red,g,1,.64,.9);
-        ball(.056,x,.105,z,'#ef8a55',g,1,.18,.7);
-      }else if(type==='cucumber'){
-        cyl(.086,.086,.055,x,.034,z,palette.leaf,g,14);
-        cyl(.066,.066,.013,x,.068,z,'#c7d28d',g,14);
-      }else{
-        ball(.092,x,.042,z,'#e5c69a',g,1,.4,.75);
-        ball(.090,x,.071,z,palette.brown,g,1,.13,.67);
-      }
+      art.plane(kind,.16,.16,g,x,.018+i*.002,z,i*.45);
     }
     return g;
   }
   const cooked={id:'cookedEgg',node:group(0,0,0)};
   eggFood(cooked.node,true);cooked.node.visible=false;
   const cookedSoup={id:'cookedSoup',node:group(0,0,0)};
-  bowl(cookedSoup.node);soupFood(group(0,.15,0,cookedSoup.node),true);cookedSoup.node.visible=false;
+  bowl(cookedSoup.node);soupFood(group(0,.033,0,cookedSoup.node),true);cookedSoup.node.visible=false;
   const cookedPancake={id:'cookedPancake',node:group(0,0,0)};
   pancakeFood(cookedPancake.node,true);cookedPancake.node.visible=false;
-  const highlight=new T.Mesh(new T.TorusGeometry(.24,.012,8,36),new T.MeshBasicMaterial({color:'#e96140',depthTest:true}));
-  highlight.rotation.x=Math.PI/2;world.add(highlight);highlight.visible=false;
+  const highlight=art.plane('focus',.51,.51,world);highlight.visible=false;
 
   // Each operation advances a clear, one-thumb sequence while sharing a single workspace.
   const recipes=[
@@ -396,7 +330,8 @@
   let stageIndex=0,served=0,elapsed=0,started=false,paused=false,finished=false;
   let held=null,boardItem=null,cuts=0,cookTime=0,knifeSwing=0,flipTime=0,toastTimer;
   let motion=false,sensorAvailable=false,raw=null,reference=null,baseYaw=0,baseBeta=0;
-  const DOWNWARD_VIEW=-.82;
+  const DOWNWARD_VIEW=-1.33;
+  const LEAN=1.13,VIEW_HEIGHT=2.48;
   let yaw=0,pitch=DOWNWARD_VIEW,lastOrientationTime=0,lastMotionTime=0,gravityEstimate=null;
   let gestureSign=0,gestureArmed=true,lastCutAt=-Infinity,lastYawSpeed=0;
   const clamp=T.MathUtils.clamp;
@@ -447,8 +382,8 @@
     [...$('cut-meter').children].forEach((el,i)=>el.classList.toggle('done',i<cuts));
   }
   function pick(it){
-    held=it;camera.add(it.node);it.node.position.set(.17,-.30,-.86);it.node.scale.setScalar(.68);it.node.rotation.set(0,0,0);
-    if(it.id==='knife')it.node.rotation.set(-.25,-.25,-.60);
+    held=it;camera.add(it.node);it.node.position.set(.17,-.29,-.86);it.node.scale.setScalar(.75);it.node.rotation.set(Math.PI/2,0,0);
+    if(it.id==='knife')it.node.rotation.set(Math.PI/2-.15,-.15,-.48);
     it.node.visible=true;
     advance();
   }
@@ -525,7 +460,7 @@
       else chop();
       return;
     }
-    if(s.type==='flip'&&motion){toast('Podrzuć telefon krótkim ruchem do góry.');return;}
+    if(s.type==='flip'&&motion){toast('Wykonaj krótki ruch telefonem w górę.');return;}
     if(s.type==='cook')return;
     s.run();
   }
@@ -560,7 +495,7 @@
     if(!reference){recenter(false);return;}
     yaw=baseYaw+wrap(raw.alpha-reference.alpha);
     // Small pitch response, anchored to the downward camera view of the counter.
-    pitch=clamp(DOWNWARD_VIEW+(raw.beta-baseBeta)*.30,-1.03,-.52);
+    pitch=clamp(DOWNWARD_VIEW+(raw.beta-baseBeta)*.22,-1.51,-1.11);
     if(previous&&dt>0&&dt<.3){
       lastYawSpeed=Math.abs(wrap(raw.alpha-previous.alpha)/dt);
       // Tilt gesture fallback for devices that expose orientation but not acceleration.
@@ -718,7 +653,8 @@
     $('action-icon').textContent=ready?(cutting?'↓':flipping?'↑':s.type==='serve'?'★':held?'↓':'✦'):angle>0?'↶':'↷';
     const p=s.target.getWorldPosition(new T.Vector3());
     // Ring around the expected tool or surface, shown only when within view.
-    highlight.position.set(p.x,Math.max(1.07,p.y+.012),p.z);
+    const yOffset=s.target===board ? .09 : s.target===plate ? .065 : s.target===pan ? .082 : s.target===pot ? .132 : .045;
+    highlight.position.set(p.x,Math.max(1.07,p.y+yOffset),p.z);
     const scale=s.target===board||s.target===plate?1.6:s.target===pan||s.target===pot?1.36:1;
     highlight.scale.setScalar(scale);highlight.visible=ready&&!cutting&&!flipping;
   }
@@ -750,15 +686,17 @@
       }
       if(knifeSwing>0&&held===knife){
         knifeSwing=Math.max(0,knifeSwing-dt);
-        knife.node.rotation.x=-.25-Math.sin(knifeSwing/.26*Math.PI)*1.0;
-        knife.node.position.y=-.30-Math.sin(knifeSwing/.26*Math.PI)*.14;
+        knife.node.rotation.x=Math.PI/2-.15-Math.sin(knifeSwing/.26*Math.PI)*.65;
+        knife.node.position.y=-.29-Math.sin(knifeSwing/.26*Math.PI)*.14;
       }
       $('clock').textContent=formatTime(elapsed);
       if(!finished)guide();
     }
+    // The feet remain at the center; the camera leans out over the counter in the current direction.
+    camera.position.set(-Math.sin(yaw)*LEAN,VIEW_HEIGHT,-Math.cos(yaw)*LEAN);
     camera.rotation.set(pitch,yaw,0,'YXZ');
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
 })();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=4').catch(()=>{});

@@ -1,8 +1,8 @@
 # Line Cook — Mini Kitchen
 
-**FirstPersonKitchen · prototyp 0.3**
+**FirstPersonKitchen · prototyp 0.4**
 
-Mobilny symulator pracy kucharza w pierwszej osobie. Gracz patrzy z góry na otaczający go blat i trzyma telefon płasko, ekranem do góry pod klatką piersiową. Ekran ma pionowy układ, a sterowanie odbywa się jedną ręką: wystarczy obracać się w miejscu. Grafika przedstawia oryginalną mini kuchnię inspirowaną estetyką kreskówek z lat 30., z tuszowymi konturami i fakturą papieru.
+Mobilny symulator pracy kucharza w pierwszej osobie. Gracz patrzy pod kątem około 76° w dół na blat, jakby pochylał się nad przygotowywanym daniem i trzyma telefon płasko, ekranem do góry pod klatką piersiową. Ekran ma pionowy układ, a sterowanie odbywa się jedną ręką: wystarczy obracać się w miejscu. Grafika przedstawia oryginalną mini kuchnię inspirowaną estetyką kreskówek z lat 30., z ręcznie projektowanymi ilustracjami składników, narzędzi i naczyń, tuszowymi konturami, kreskowaniem i fakturą papieru.
 
 ## Serwis
 
@@ -18,7 +18,7 @@ Zegar mierzy czas wszystkich czterech zamówień. Rekord zapisuje się lokalnie.
 - Wybierz **Graj ruchem** i udziel zgody na czujniki. Obrót ciała i telefonu wokół osi pionowej zmienia kierunek patrzenia. Przycisk **◎** kalibruje bieżącą orientację.
 - Wskazówka u dołu ekranu pokaże, w którą stronę obrócić się po kolejny przedmiot. Dotknij centralnego przycisku kciukiem lub dotknij przedmiotu na ekranie.
 - Po podniesieniu noża wykonaj trzy krótkie ruchy góra–dół, jak przy krojeniu. Gra śledzi pionowe przyspieszenie telefonu, a przy braku danych z akcelerometru używa zmiany pochylenia.
-- Gdy pierwsza strona naleśnika jest gotowa, podrzuć telefon krótkim ruchem do góry, aby przewrócić naleśnik.
+- Gdy pierwsza strona naleśnika jest gotowa, wykonaj krótki ruch telefonem do góry, aby przewrócić naleśnik.
 - W trybie dotyku przesuwaj palcem po ekranie lub po centralnym przycisku. Krój trzema dotknięciami, a naleśnik przewróć przyciskiem. Na komputerze działają również strzałki, E (interakcja) oraz C (krojenie).
 
 ## Uruchomienie
@@ -33,4 +33,4 @@ Otwórz http://localhost:8000. Na telefonie użyj wersji HTTPS na [GitHub Pages]
 
 Na iPhonie otwórz stronę w Safari i użyj **Udostępnij → Dodaj do ekranu początkowego**. W Chrome na Androidzie wybierz **Zainstaluj aplikację** lub **Dodaj do ekranu głównego**. Po pierwszym pełnym załadowaniu aplikacja może działać offline.
 
-Grafika kuchni jest generowana proceduralnie w Three.js (MIT, licencja w vendor/THREE-LICENSE.txt).
+Grafika składa się z oryginalnych ilustracji Canvas 2D osadzonych w kuchni 3D w Three.js (MIT, licencja w vendor/THREE-LICENSE.txt).
