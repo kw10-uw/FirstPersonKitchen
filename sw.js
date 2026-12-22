@@ -1,4 +1,4 @@
-const CACHE = 'line-cook-v1';
+const CACHE = 'line-cook-v2';
 const ASSETS = ['./','./index.html','./style.css','./game.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./vendor/three.min.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

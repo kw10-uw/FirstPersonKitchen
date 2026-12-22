@@ -1,571 +1,590 @@
-/* Line Cook — a self-contained, first-person kitchen prototype. */
+/* Line Cook — a one-handed, first-person mini kitchen. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const T = window.THREE;
   let renderer;
   try {
-    renderer = new T.WebGLRenderer({canvas:$('scene'), antialias:true});
+    renderer = new T.WebGLRenderer({canvas:$('scene'),antialias:true});
   } catch (error) {
     $('error').hidden = false;
     $('error').textContent = 'Nie można uruchomić grafiki 3D. Otwórz grę w przeglądarce z obsługą WebGL.';
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
-  renderer.outputEncoding = T.sRGBEncoding;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.65));
+  // Flat shading and graphic outlines give the kitchen a drawn toy-like look.
+  renderer.outputEncoding = T.LinearEncoding;
   const scene = new T.Scene();
-  scene.background = new T.Color('#a69c82');
-  scene.fog = new T.Fog('#a69c82', 10, 23);
-  const camera = new T.PerspectiveCamera(69, 1, .035, 30);
+  scene.background = new T.Color('#f4d5a5');
+  const camera = new T.PerspectiveCamera(63,1,.045,15);
   camera.rotation.order = 'YXZ';
+  camera.position.set(0,1.83,0);
   scene.add(camera);
   const world = new T.Group();
   scene.add(world);
-  const mats = {};
-  function material(color, roughness=.72, metalness=0) {
-    const key = color + roughness + metalness;
-    return mats[key] ||= new T.MeshStandardMaterial({color, roughness, metalness});
+
+  const palette = {
+    ink:'#25463b', cream:'#fff3ce', coral:'#e76049', peach:'#f6c285',
+    teal:'#69aa99', mint:'#9bc9ac', yellow:'#f6c753', red:'#dc4937',
+    leaf:'#39845b', green:'#69aa4d', steel:'#c8d6ca', charcoal:'#3f5147'
+  };
+  const materials = new Map();
+  function mat(color) {
+    if(!materials.has(color)) materials.set(color,new T.MeshPhongMaterial({color,flatShading:true,shininess:1,specular:0x000000}));
+    return materials.get(color);
   }
-  const steel = material('#a8b2ad',.34,.6);
-  const darkSteel = material('#4f5551',.46,.5);
-  const green = material('#35544a',.83);
-  const wood = material('#a77343',.8);
-  const cream = material('#ded4b6',.72);
-  const black = material('#282e2a',.85);
-  function mesh(geo, mat, parent=world, x=0,y=0,z=0) {
-    const m = new T.Mesh(geo, mat);
-    m.position.set(x,y,z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    parent.add(m);
+  const lineMat = new T.LineBasicMaterial({color:palette.ink,transparent:true,opacity:.65});
+  function group(x=0,y=0,z=0,parent=world){
+    const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
+  }
+  function mesh(geo,color,parent=world,x=0,y=0,z=0,outline=false){
+    const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);parent.add(m);
+    if(outline)m.add(new T.LineSegments(new T.EdgesGeometry(geo,36),lineMat));
     return m;
   }
-  function box(w,h,d,x,y,z,mat,parent=world) {
-    return mesh(new T.BoxGeometry(w,h,d),mat,parent,x,y,z);
+  function box(w,h,d,x,y,z,color,parent=world,outline=true){
+    return mesh(new T.BoxGeometry(w,h,d),color,parent,x,y,z,outline);
   }
-  function cyl(rt,rb,h,x,y,z,mat,parent=world,segments=32) {
-    return mesh(new T.CylinderGeometry(rt,rb,h,segments),mat,parent,x,y,z);
+  function cyl(rt,rb,h,x,y,z,color,parent=world,segments=32,outline=false){
+    return mesh(new T.CylinderGeometry(rt,rb,h,segments),color,parent,x,y,z,outline);
   }
-  function ball(r,x,y,z,mat,parent=world,sx=1,sy=1,sz=1) {
-    const m = mesh(new T.SphereGeometry(r,20,14),mat,parent,x,y,z);
-    m.scale.set(sx,sy,sz);
-    return m;
+  function ball(r,x,y,z,color,parent=world,sx=1,sy=1,sz=1,segments=16){
+    const m=mesh(new T.SphereGeometry(r,segments,10),color,parent,x,y,z);
+    m.scale.set(sx,sy,sz);return m;
   }
-  function ring(radius,tube,x,y,z,mat,parent=world) {
-    const m = mesh(new T.TorusGeometry(radius,tube,8,36),mat,parent,x,y,z);
-    m.rotation.x = Math.PI/2;
-    return m;
+  function ring(radius,tube,x,y,z,color,parent=world){
+    const m=mesh(new T.TorusGeometry(radius,tube,8,36),color,parent,x,y,z);
+    m.rotation.x=Math.PI/2;return m;
   }
-  function group(x,y,z,parent=world) {
-    const g = new T.Group();
-    g.position.set(x,y,z);
-    parent.add(g);
-    return g;
-  }
-  function sign(text,x,y,z,w=1.6,h=.32,rotation=0) {
-    const c = document.createElement('canvas');
-    c.width = 512;c.height = 112;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#294239';ctx.fillRect(0,0,512,112);
-    ctx.strokeStyle = '#d9cba3';ctx.lineWidth = 3;ctx.strokeRect(9,9,494,94);
-    ctx.font = 'bold 45px Arial';ctx.textAlign = 'center';ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f1ead6';ctx.fillText(text,256,57);
-    const tex = new T.CanvasTexture(c);tex.encoding = T.sRGBEncoding;
-    const sign = mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}),world,x,y,z);
-    sign.rotation.y = rotation;
-    sign.castShadow = false;
-  }
-  /* Room, furniture and the individual workstations. */
-  box(11,.16,10,0,-.08,0,material('#605a4c'));
-  const tiles = [material('#c8c0ab'),material('#a9a58f')];
-  for(let x=-5;x<=5;x++) for(let z=-5;z<=4;z++){
-    const tile=box(.979,.026,.979,x,.015,z+.5,tiles[(x+z+24)%2]);tile.castShadow=false;
-  }
-  box(11,3.8,.18,0,1.9,-4.95,cream);
-  box(.18,3.8,10,-5.45,1.9,0,cream);
-  box(.18,3.8,10,5.45,1.9,0,cream);
-  box(11,3.8,.18,0,1.9,4.95,material('#63766a'));
-  const tileWall=material('#e2e0cd'), grout=material('#aba99b');
-  box(10.8,1.55,.04,0,1.64,-4.83,grout);
-  for(let x=-5.15;x<5.4;x+=.5) for(let y=.97;y<2.35;y+=.26){
-    const t=box(.484,.245,.045,x,y,-4.795,tileWall);t.castShadow=false;
-  }
-  for(const s of [-1,1]){
-    box(.045,1.5,9.7,s*5.34,1.65,0,grout);
-    for(let z=-4.5;z<4.7;z+=.52) for(let y=.97;y<2.35;y+=.26){
-      const t=box(.045,.245,.504,s*5.304,y,z,tileWall);t.castShadow=false;
+  function clear(g){
+    for(const child of [...g.children]){
+      g.remove(child);
+      child.traverse(o=>{if(o.geometry)o.geometry.dispose();});
     }
   }
-  function counter(x,z,w,d,rotation=0) {
-    const g=group(x,0,z);g.rotation.y=rotation;
-    box(w,.88,d,0,.47,0,green,g);box(w+.06,.09,d+.08,0,.955,0,steel,g);
-    box(w,.10,d-.05,0,.12,0,black,g);
-    const count=Math.max(1,Math.round(w/.8));
+  function shadow(x,z,r,parent=world,y=1.025){
+    const g=new T.Mesh(new T.CircleGeometry(r,28),new T.MeshBasicMaterial({color:'#3e6555',transparent:true,opacity:.14,depthWrite:false}));
+    g.rotation.x=-Math.PI/2;g.position.set(x,y,z);parent.add(g);return g;
+  }
+  function sign(text,x,y,z,rotation,color=palette.ink,width=1.3){
+    const c=document.createElement('canvas');c.width=512;c.height=128;
+    const ctx=c.getContext('2d');ctx.fillStyle=palette.cream;ctx.fillRect(0,0,512,128);
+    ctx.strokeStyle=color;ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);
+    ctx.fillStyle=color;ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,65);
+    const tex=new T.CanvasTexture(c);
+    const m=new T.Mesh(new T.PlaneGeometry(width,width/4),new T.MeshBasicMaterial({map:tex}));
+    m.position.set(x,y,z);m.rotation.y=rotation;world.add(m);
+  }
+  const hemi=new T.HemisphereLight('#fff8dc','#b1c8b7',.82);scene.add(hemi);
+  const key=new T.DirectionalLight('#fff4da',.85);key.position.set(-2,5,3);scene.add(key);
+  const fill=new T.DirectionalLight('#ffffff',.28);fill.position.set(3,3,-4);scene.add(fill);
+
+  // The player is fixed in the central square, surrounded by one continuous counter.
+  box(6,.12,6,0,-.08,0,palette.ink,world,false);
+  for(let x=-3;x<3;x++)for(let z=-3;z<3;z++){
+    box(.99,.025,.99,x+.5,.006,z+.5,(x+z)%2===0?'#d8dcc2':'#9bc7ac',world,false);
+  }
+  const walls=[
+    {x:0,z:-2.7,a:0},{x:2.7,z:0,a:-Math.PI/2},
+    {x:0,z:2.7,a:Math.PI},{x:-2.7,z:0,a:Math.PI/2}
+  ];
+  for(const w of walls){
+    const g=group(w.x,0,w.z);g.rotation.y=w.a;
+    box(5.5,2.7,.12,0,1.37,0,palette.peach,g);
+    box(5.5,.20,.14,0,.12,.02,palette.ink,g);
+    box(5.5,.9,.09,0,1.44,.075,palette.cream,g,false);
+    for(let i=-5;i<=5;i++)box(.022,.9,.011,i*.5,1.44,.126,'#d7c7a2',g,false);
+    box(5.5,.025,.011,0,1.44,.126,'#d7c7a2',g,false);
+    box(5.5,.12,.16,0,1.95,.04,palette.teal,g);
+  }
+  function counter(x,z,w,d,a){
+    const g=group(x,0,z);g.rotation.y=a;
+    box(w,.81,d,0,.48,0,palette.teal,g);
+    box(w+.05,.10,d+.05,0,.95,0,palette.cream,g);
+    box(w,.08,d-.04,0,.10,0,palette.ink,g);
+    const count=Math.max(1,Math.floor(w/.65));
     for(let i=0;i<count;i++){
-      const xx=-w/2+(i+.5)*w/count;
-      box(w/count-.035,.68,.045,xx,.49,d/2+.011,material('#416457'),g);
-      box(.25,.035,.075,xx,.73,d/2+.042,darkSteel,g);
+      const cx=-w/2+(i+.5)*w/count;
+      box(w/count-.035,.64,.035,cx,.49,d/2+.011,palette.mint,g);
+      box(.22,.045,.045,cx,.7,d/2+.047,palette.ink,g);
     }
     return g;
   }
-  counter(0,-3.92,10.36,1.6);
-  counter(-4.52,.25,6.6,1.5,Math.PI/2);
-  counter(4.52,.25,6.6,1.5,-Math.PI/2);
-  // Overhead shelves and stock.
-  for(const x of [-3.35,.03,3.4]){
-    box(2.9,.09,.56,x,2.38,-4.5,wood);
-    for(const dx of [-1.22,1.22]) box(.075,.35,.08,x+dx,2.17,-4.7,darkSteel);
+  // 2.08 m clear opening, with objects about 1.35–1.65 m from the player.
+  counter(0,-1.78,4.7,1.48,0);
+  counter(0,1.78,4.7,1.48,Math.PI);
+  counter(-1.78,0,2.08,1.48,Math.PI/2);
+  counter(1.78,0,2.08,1.48,-Math.PI/2);
+  // A few illustrated kitchen details give the ring distinct landmarks.
+  sign('BON APPÉTIT',0,2.15,-2.61,0,palette.ink,1.48);
+  sign('MISE EN PLACE',-2.61,2.15,0,Math.PI/2,palette.ink,1.45);
+  sign('CUISINE',2.61,2.15,0,-Math.PI/2,palette.ink,1.25);
+  sign('SERVICE!',0,2.15,2.61,Math.PI,palette.ink,1.25);
+  for(const x of [-.9,.9]){
+    box(.52,.08,.28,x,1.71,-2.36,palette.teal);
+    for(let i=0;i<2;i++){
+      cyl(.09,.08,.22,x-.12+i*.24,1.86,-2.35,i?palette.coral:palette.yellow);
+      cyl(.10,.10,.045,x-.12+i*.24,1.99,-2.35,palette.ink);
+    }
   }
-  for(let i=0;i<8;i++){
-    const x=-4.45+i*.31;
-    cyl(.11,.105,.29,x,2.58,-4.48,material(i%2?'#b8a47f':'#ddd3b1'));
-    cyl(.115,.115,.045,x,2.74,-4.48,darkSteel);
-  }
-  for(let i=0;i<5;i++){
-    cyl(.27,.21,.045,3.1,2.45+i*.052,-4.45,cream);
-    cyl(.27,.21,.045,4.0,2.45+i*.052,-4.45,cream);
-  }
-  for(let i=0;i<3;i++){
-    const g=group(-.8+i*.8,2.43,-4.5);
-    cyl(.23,.18,.28,0,.17,0,steel,g);
-    ring(.23,.02,0,.32,0,darkSteel,g);
-    box(.47,.035,.47,0,.34,0,steel,g);
-  }
-  sign('01  SKŁADNIKI',-3.45,1.72,-4.75,2.05,.32);
-  sign('02  DESKA',0,1.72,-4.75,1.65,.32);
-  sign('04  WYDAWKA',3.4,1.72,-4.75,2.05,.32);
-  sign('03  PALNIK',5.26,1.86,-.25,1.9,.34,-Math.PI/2);
-  sign('LINE COOK',0,2.92,-4.74,2.6,.57);
-  // Sink, faucet, oven, range, ventilation canopy.
-  box(1.02,.04,1.7,-4.52,1.01,.35,darkSteel);
-  box(.8,.045,1.43,-4.52,1.035,.35,black);
-  box(.64,.036,1.24,-4.52,1.055,.35,material('#66756f'));
-  cyl(.05,.05,.33,-4.99,1.18,.35,steel);
-  const faucet = cyl(.047,.047,.35,-4.84,1.34,.35,steel);faucet.rotation.z=Math.PI/2;
-  cyl(.046,.046,.16,-4.67,1.27,.35,steel);
-  const stove=group(4.51,0,-.1);stove.rotation.y=-Math.PI/2;
-  box(1.75,.79,1.58,0,.49,0,darkSteel,stove);
-  box(1.8,.075,1.68,0,1.015,0,black,stove);
-  box(1.23,.54,.055,0,.46,.815,black,stove);
-  box(1.12,.4,.06,0,.46,.855,material('#191b1a',.2,.3),stove);
-  box(.8,.045,.095,0,.74,.875,steel,stove);
-  for(const x of [-.47,.47])for(const z of [-.43,.43]){
-    ring(.25,.045,x,1.062,z,darkSteel,stove);
-    ring(.15,.024,x,1.067,z,material('#42443b'),stove);
-    for(let i=0;i<4;i++){const b=box(.5,.028,.032,x,1.09,z,darkSteel,stove);b.rotation.y=i*Math.PI/4;}
-  }
-  for(const x of [-.6,-.2,.2,.6])cyl(.055,.055,.05,x,.89,.86,steel,stove).rotation.x=Math.PI/2;
-  box(1.6,.34,2.15,4.55,2.64,-.1,steel);
-  box(.95,.62,1.15,4.7,3.07,-.1,steel);
-  // Fridge, crates, casters and decorative work wall.
-  box(1.55,2.40,.85,-3.9,1.2,4.33,steel);
-  box(1.42,1.55,.07,-3.9,1.57,3.87,material('#a4aaa2',.43,.5));
-  box(1.42,.65,.07,-3.9,.42,3.87,material('#a4aaa2',.43,.5));
-  box(.055,.6,.095,-3.37,1.65,3.81,black);
-  box(.055,.27,.095,-3.37,.42,3.81,black);
-  sign('CHŁODNIA',-3.9,2.16,3.806,1.08,.23);
-  for(let i=0;i<3;i++){
-    const g=group(3.1+i*.7,.19,4.08);
-    box(.64,.37,.75,0,0,0,wood,g);
-    for(const dz of [-.397,.397])for(const y of [-.1,.07])box(.64,.06,.025,0,y,dz,material('#81532e'),g);
-  }
-  // Chef's central mat leaves room to walk around it.
-  box(2.7,.018,1.4,0,.034,-1.85,material('#454d44'));
-  for(let i=0;i<11;i++)box(2.6,.008,.015,0,.046,-2.46+i*.12,material('#586259'));
-  // Window with warm afternoon lighting.
-  box(2.1,1.48,.065,-5.23,2.05,2.35,material('#36534a'));
-  const glass=material('#a9c7bc',.25,0);
-  box(.065,1.28,1.88,-5.18,2.05,2.35,glass);
-  box(.07,.08,1.96,-5.12,2.05,2.35,steel);
-  box(.07,1.32,.08,-5.12,2.05,2.35,steel);
-  // Lamps and ceiling beams.
-  box(11,.11,10,0,3.7,0,material('#dbd1b8'));
-  const lightMaterial=new T.MeshStandardMaterial({color:'#fff3cb',emissive:'#ffe4a3',emissiveIntensity:1.9});
-  for(const x of [-3,0,3]){
-    box(.12,.42,.12,x,3.36,-1.9,darkSteel);
-    box(1.55,.12,.43,x,3.11,-1.9,black);
-    box(1.38,.02,.30,x,3.038,-1.9,lightMaterial);
-    const l=new T.PointLight('#fff0c8',.72,10,2);l.position.set(x,2.98,-1.9);scene.add(l);
-  }
-  const hemi=new T.HemisphereLight('#fff4db','#65736b',1.25);scene.add(hemi);
-  const sun=new T.DirectionalLight('#fff3dc',1.3);sun.position.set(-3,6,3);sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:16});sun.shadow.bias=-.0007;scene.add(sun);
-  // Kitchen props that the player can touch.
+  const matGroup=group(0,.034,0);
+  box(1.6,.02,1.6,0,0,0,palette.ink,matGroup);
+  for(let i=0;i<7;i++)box(1.48,.008,.035,0,.016,-.69+i*.23,'#466e5f',matGroup,false);
+  // Ingredient tray, cutting board, pan and serving plate are all on this counter.
+  const tray=group(-1.56,1.002,0);tray.rotation.y=Math.PI/2;
+  box(1.40,.065,.69,0,.035,0,palette.yellow,tray);
+  box(1.40,.10,.055,0,.10,-.34,palette.coral,tray);
+  box(1.40,.10,.055,0,.10,.34,palette.coral,tray);
+  for(const s of [-1,1])box(.055,.10,.69,s*.68,.10,0,palette.coral,tray);
   const interactables=[];
-  function register(node,id,label) {
-    node.userData.target={id,label,node};
-    interactables.push(node);
-    return node;
-  }
-  function vegetable(type,x,y,z,parent=world) {
-    const g=group(x,y,z,parent);
-    if(type==='tomato'){
-      ball(.19,0,.16,0,material('#d34b35'),g,1,.87,1);
-      const leafMat=material('#416f33');
-      cyl(.026,.034,.07,0,.31,0,leafMat,g);
-      for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const l=ball(.086,Math.sin(a)*.067,.31,Math.cos(a)*.067,leafMat,g,.29,.12,1);l.rotation.y=a;}
-    }else if(type==='cucumber'){
-      const c=cyl(.098,.115,.42,0,.105,0,material('#3e7d48'),g,20);c.rotation.z=Math.PI/2;
-      for(const s of [-1,1])ball(.1,s*.21,.105,0,material('#3e7d48'),g,.75,1,1);
-    }else {
-      ball(.135,0,.144,0,material('#ebd4aa'),g,.85,1.18,.85);
-    }
-    return g;
+  function register(node,id,label){
+    node.userData.target={id,label,node};interactables.push(node);return node;
   }
   const labels={tomato:'Pomidor',cucumber:'Ogórek',egg:'Jajko',knife:'Nóż',cookedEgg:'Jajko sadzone'};
-  function item(id,x,y,z) {
-    const n=register(vegetable(id,x,y,z),id,labels[id]);
-    return {id,node:n,home:new T.Vector3(x,y,z),chopped:false};
-  }
-  const prepTray=box(2.35,.055,.82,-3.27,1.025,-3.77,material('#b4976f'));
-  for(const xx of [-4.43,-2.11])box(.045,.15,.86,xx,1.10,-3.77,wood);
-  for(const zz of [-4.2,-3.34])box(2.35,.15,.04,-3.27,1.10,zz,wood);
-  const ingredients={tomato:item('tomato',-3.95,1.06,-3.72),cucumber:item('cucumber',-3.25,1.06,-3.72),egg:item('egg',-2.52,1.06,-3.72)};
-  for(let i=0;i<4;i++)vegetable('tomato',-4.05+(i%2)*.36,1.06,-4.05+Math.floor(i/2)*.04);
-  const board=register(group(-.45,1.02,-3.66),'board','Deska do krojenia');
-  box(1.23,.085,.78,0,.047,0,material('#c58e57'),board);
-  for(let i=0;i<8;i++)box(1.17,.003,.006,0,.091,-.32+i*.09,material('#a47446'),board);
-  const knifeRest=register(group(.6,1.02,-3.71),'knifeRest','Miejsce na nóż');
-  box(.39,.025,.54,0,.02,0,material('#b0b0a0'),knifeRest);
-  const knifeNode=register(group(.6,1.06,-3.71),'knife','Nóż');
-  const blade=box(.14,.025,.45,0,.036,-.1,steel,knifeNode);
-  box(.09,.065,.22,0,.045,.23,material('#302d27'),knifeNode);
-  box(.145,.043,.033,0,.044,.125,darkSteel,knifeNode);
-  knifeNode.rotation.y=.27;
-  const knife={id:'knife',node:knifeNode,home:new T.Vector3(.6,1.06,-3.71)};
-  const plate=register(group(3.25,1.025,-3.63),'plate','Talerz');
-  cyl(.40,.28,.045,0,.025,0,cream,plate);
-  ring(.355,.028,0,.052,0,cream,plate);
-  const pan=register(group(4.08,1.105,-.57),'pan','Patelnia');
-  cyl(.28,.225,.07,0,.035,0,black,pan);ring(.27,.026,0,.078,0,darkSteel,pan);
-  box(.16,.06,.35,0,.07,.45,black,pan);
-  const burnerGlow=ring(.24,.018,4.08,1.101,-.57,new T.MeshBasicMaterial({color:'#f68d40'}));burnerGlow.visible=false;
-  const foodOnPlate=group(0,.06,0,plate);
-  const eggInPan=group(0,.08,0,pan);
-  function eggFood(parent,cooked) {
+  function vegetable(type,parent){
     const g=group(0,0,0,parent);
-    ball(.20,0,.018,0,material(cooked?'#f6edd1':'#c5c6ab'),g,1,.12,.8);
-    ball(.086,.045,.057,0,material('#efa83b'),g,1,.53,1);
+    if(type==='tomato'){
+      ball(.19,0,.17,0,palette.red,g,1,.87,1);
+      const leafMat=palette.leaf;
+      cyl(.031,.035,.065,0,.325,0,leafMat,g,10);
+      for(let i=0;i<5;i++){
+        const a=i*Math.PI*2/5;
+        const leaf=ball(.096,Math.sin(a)*.078,.313,Math.cos(a)*.078,leafMat,g,.29,.11,1,10);
+        leaf.rotation.y=a;
+      }
+    }else if(type==='cucumber'){
+      const c=cyl(.102,.115,.39,0,.105,0,palette.green,g,12);c.rotation.z=Math.PI/2;
+      for(const s of [-1,1])ball(.103,s*.196,.105,0,palette.green,g,.75,1,1,12);
+      for(let i=0;i<6;i++)ball(.015,-.17+i*.06,.199,.025,palette.leaf,g,1,.45,1,8);
+    }else{
+      ball(.145,0,.147,0,'#fff6d5',g,.83,1.2,.83);
+    }
+  }
+  function item(id,x,y,z,rotation=0){
+    const node=register(group(x,y,z),id,labels[id]);node.rotation.y=rotation;
+    vegetable(id,node);
+    return {id,node,home:new T.Vector3(x,y,z),rotation,chopped:false};
+  }
+  const ingredients={
+    tomato:item('tomato',-1.56,1.075,.44),
+    cucumber:item('cucumber',-1.56,1.075,0,Math.PI/2),
+    egg:item('egg',-1.56,1.075,-.44)
+  };
+  const board=register(group(-.12,1.005,-1.58),'board','Deska');
+  box(.91,.065,.66,0,.035,0,'#edae62',board);
+  for(let i=0;i<4;i++)box(.82,.006,.014,0,.071,-.22+i*.147,'#c27e42',board,false);
+  const knifeRest=register(group(.49,1.006,-1.54),'knifeRest','Nóż');
+  box(.29,.023,.55,0,.012,0,palette.mint,knifeRest);
+  const knifeNode=register(group(.49,1.035,-1.54),'knife','Nóż');
+  box(.16,.027,.39,0,.04,-.09,palette.steel,knifeNode);
+  box(.11,.075,.19,0,.045,.20,palette.coral,knifeNode);
+  box(.17,.045,.025,0,.04,.113,palette.ink,knifeNode);
+  for(let i=0;i<2;i++)ball(.013,0,.085,.15+i*.08,palette.cream,knifeNode,1,.35,1,8);
+  const knife={id:'knife',node:knifeNode,home:new T.Vector3(.49,1.035,-1.54),rotation:.10};
+  knifeNode.rotation.y=knife.rotation;
+  const stove=group(1.59,1.003,0);stove.rotation.y=-Math.PI/2;
+  box(1.11,.065,.86,0,.035,0,palette.coral,stove);
+  box(1.04,.024,.75,0,.08,0,palette.charcoal,stove);
+  ring(.34,.034,0,.105,0,palette.ink,stove);
+  for(const x of [-.36,.36])cyl(.062,.062,.032,x,.108,.30,palette.yellow,stove,16);
+  const pan=register(group(1.59,1.115,0),'pan','Patelnia');pan.rotation.y=-Math.PI/2;
+  cyl(.29,.25,.072,0,.036,0,palette.charcoal,pan);
+  ring(.28,.023,0,.075,0,palette.ink,pan);
+  box(.12,.05,.33,0,.05,.43,palette.coral,pan);
+  const burnerGlow=ring(.32,.021,1.59,1.103,0,palette.coral);
+  burnerGlow.visible=false;
+  const plate=register(group(0,1.006,1.56),'plate','Talerz');
+  shadow(0,1.56,.43);
+  cyl(.39,.30,.055,0,.035,0,'#fff9e2',plate);
+  ring(.358,.029,0,.070,0,palette.teal,plate);
+  const plateFood=group(0,.063,0,plate);
+  const panFood=group(0,.078,0,pan);
+  function eggFood(parent,cooked){
+    const g=group(0,0,0,parent);
+    ball(.21,0,.022,0,cooked?'#fff5d4':'#c3d6c3',g,1,.13,.81);
+    ball(.093,.04,.056,0,palette.yellow,g,1,.61,1);
     return g;
   }
-  function clear(g) { while(g.children.length)g.remove(g.children[0]); }
-  function choppedPieces(type,parent) {
+  function choppedPieces(type,parent,count=5){
     const g=group(0,0,0,parent);
-    for(let i=0;i<5;i++){
-      const x=(i%3-1)*.12,z=(Math.floor(i/3)-.5)*.11;
+    for(let i=0;i<count;i++){
+      const x=(i%3-1)*.12,z=(Math.floor(i/3)-.4)*.12;
       if(type==='tomato'){
-        const m=ball(.084,x,.05,z,material('#d74e38'),g,1,.62,.9);
-        ball(.042,x,.085,z,material('#f19b65'),g,1,.1,.7);
-      }else {
-        cyl(.083,.083,.045,x,.032,z,material('#3d7441'),g,16);
-        cyl(.067,.067,.006,x,.056,z,material('#b9d591'),g,16);
+        ball(.095,x,.055,z,palette.red,g,1,.64,.9);
+        ball(.056,x,.105,z,'#ef8a55',g,1,.18,.7);
+      }else{
+        cyl(.086,.086,.055,x,.034,z,palette.leaf,g,14);
+        cyl(.066,.066,.013,x,.068,z,'#d2e899',g,14);
       }
     }
     return g;
   }
-  // The chosen recipe and progress through its tasks.
+  const cooked={id:'cookedEgg',node:group(0,0,0)};
+  eggFood(cooked.node,true);cooked.node.visible=false;
+  const highlight=new T.Mesh(new T.TorusGeometry(.24,.012,8,36),new T.MeshBasicMaterial({color:'#e96140',depthTest:true}));
+  highlight.rotation.x=Math.PI/2;world.add(highlight);highlight.visible=false;
+
+  // Each operation advances a clear, one-thumb sequence while sharing a single workspace.
   const recipes=[
-    {name:'Sałatka z pomidora',steps:['Pokrój pomidora','Odłóż go na talerz','Pokrój ogórka','Odłóż go na talerz','Wydaj sałatkę']},
-    {name:'Jajko sadzone',steps:['Wbij jajko na patelnię','Usmaż jajko','Przełóż na talerz','Wydaj jajko']}
+    {name:'Sałatka z pomidora i ogórka',steps:5},
+    {name:'Jajko sadzone',steps:4}
   ];
-  let phase=0, served=0, elapsed=0, started=false, paused=false, finished=false;
-  let held=null, boardItem=null, cuts=0, panState='empty', panTime=0;
-  let plateContents=new Set(), cutTypes=new Set();
-  let cookedMesh=null, toastTimer, knifeSwing=0;
-  const cooked={id:'cookedEgg',node:register(group(0,0,0),'cookedEgg',labels.cookedEgg)};
-  cooked.node.visible=false;eggFood(cooked.node,true);
-  function objectEnabled(obj){obj.node.visible=true;if(obj.node.parent!==world)world.add(obj.node);}
+  const stages=[];
+  for(const [index,id] of ['tomato','cucumber'].entries()){
+    const food=ingredients[id],label=id==='tomato'?'pomidora':'ogórka',step=index*2;
+    stages.push(
+      {phase:0,step,target:food.node,task:'Podnieś '+label,action:'Podnieś',run:()=>pick(food)},
+      {phase:0,step,target:board,task:'Połóż '+label+' na desce',action:'Połóż',run:()=>placeBoard()},
+      {phase:0,step,target:knife.node,task:'Weź nóż',action:'Weź nóż',run:()=>pick(knife)},
+      {phase:0,step,target:board,task:'Pokrój '+label,action:'Krój',type:'chop'},
+      {phase:0,step:step+1,target:knifeRest,task:'Odłóż nóż',action:'Odłóż',run:()=>storeKnife()},
+      {phase:0,step:step+1,target:food.node,task:'Podnieś pokrojone warzywo',action:'Podnieś',run:()=>pickChopped()},
+      {phase:0,step:step+1,target:plate,task:'Przenieś '+label+' na talerz',action:'Przełóż',run:()=>plateItem()}
+    );
+  }
+  stages.push(
+    {phase:0,step:4,target:plate,task:'Wydaj sałatkę',action:'Wydaj',type:'serve',run:()=>serve()},
+    {phase:1,step:0,target:ingredients.egg.node,task:'Podnieś jajko',action:'Podnieś',run:()=>pick(ingredients.egg)},
+    {phase:1,step:0,target:pan,task:'Wbij jajko na patelnię',action:'Wbij jajko',run:()=>startCooking()},
+    {phase:1,step:1,target:pan,task:'Poczekaj, aż jajko się usmaży',action:'Smażenie',type:'cook'},
+    {phase:1,step:2,target:pan,task:'Podnieś jajko z patelni',action:'Podnieś',run:()=>takeEgg()},
+    {phase:1,step:2,target:plate,task:'Przenieś jajko na talerz',action:'Przełóż',run:()=>plateItem()},
+    {phase:1,step:3,target:plate,task:'Wydaj jajko',action:'Wydaj',type:'serve',run:()=>serve()}
+  );
+  let stageIndex=0,served=0,elapsed=0,started=false,paused=false,finished=false;
+  let held=null,boardItem=null,cuts=0,cookTime=0,knifeSwing=0,toastTimer;
+  let motion=false,sensorAvailable=false,raw=null,reference=null,baseYaw=0,baseBeta=0;
+  let yaw=0,pitch=-.49,lastOrientationTime=0,lastMotionTime=0,gravityEstimate=null;
+  let gestureSign=0,gestureArmed=true,lastCutAt=-Infinity,lastYawSpeed=0;
+  const clamp=T.MathUtils.clamp;
+  const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
+  const stage=()=>stages[stageIndex];
+  function toast(text){
+    $('toast').textContent=text;$('toast').classList.add('visible');
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),1900);
+  }
+  function formatTime(s){const n=Math.floor(s);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+  function heldLabel(){return held?(held.chopped?'Pokrojone warzywo':labels[held.id]):'Pusto';}
   function reset(){
-    phase=0;served=0;elapsed=0;started=true;paused=false;finished=false;held=null;boardItem=null;cuts=0;panState='empty';panTime=0;plateContents.clear();cutTypes.clear();
+    stageIndex=0;served=0;elapsed=0;started=true;paused=false;finished=false;
+    held=null;boardItem=null;cuts=0;cookTime=0;knifeSwing=0;
     for(const it of Object.values(ingredients)){
-      objectEnabled(it);it.node.position.copy(it.home);it.node.rotation.set(0,0,0);it.chopped=false;it.node.userData.target.label=labels[it.id];
-      clear(it.node);vegetable(it.id,0,0,0,it.node);
+      world.add(it.node);it.node.visible=true;it.node.position.copy(it.home);it.node.rotation.set(0,it.rotation,0);
+      it.chopped=false;it.node.userData.target.label=labels[it.id];clear(it.node);vegetable(it.id,it.node);
     }
-    objectEnabled(knife);knife.node.position.copy(knife.home);knife.node.rotation.set(0,.27,0);
-    cooked.node.visible=false;world.add(cooked.node);
-    clear(foodOnPlate);clear(eggInPan);burnerGlow.visible=false;cookedMesh=null;
-    $('finish').hidden=true;$('pause-menu').hidden=true;$('intro').hidden=true;$('hud').hidden=false;
-    goTo('prep',false);updateHud();toast('Pierwsze zamówienie. Podnieś pomidora!');
+    world.add(knife.node);knife.node.visible=true;knife.node.position.copy(knife.home);knife.node.rotation.set(0,knife.rotation,0);
+    world.add(cooked.node);cooked.node.visible=false;
+    clear(plateFood);clear(panFood);burnerGlow.visible=false;
+    // Point toward the first ingredient; the player's real pose becomes this initial heading.
+    world.updateMatrixWorld(true);yaw=headingTo(ingredients.tomato.node);pitch=-.49;recenter(false);resetGesture();
+    $('intro').hidden=true;$('pause-menu').hidden=true;$('finish').hidden=true;$('hud').hidden=false;
+    modeUI();updateHud();toast('Pierwsze zamówienie!');
   }
-  function stepStates(){
-    return phase===0?[cutTypes.has('tomato'),plateContents.has('tomato'),cutTypes.has('cucumber'),plateContents.has('cucumber'),false]:
-      [panState!=='empty',panState==='ready'||panState==='plated'||(held&&held.id==='cookedEgg'),plateContents.has('cookedEgg'),false];
-  }
-  function updateHud(){
-    $('dish').textContent=recipes[phase].name;$('order-number').textContent='0'+(phase+1);
-    $('score').textContent=served+'/2 dań';$('held-name').textContent=held?(held.chopped?'Pokrojony '+labels[held.id].toLowerCase():labels[held.id]):'Pusto';
-    const states=stepStates();const next=states.findIndex(x=>!x);
-    $('steps').replaceChildren(...recipes[phase].steps.map((s,i)=>{const li=document.createElement('li');li.textContent=s;li.className=states[i]?'done':i===next?'current':'';return li;}));
-    $('chop').hidden=held?.id!=='knife';
-    $('chop').textContent=boardItem&&!boardItem.chopped?'Krój ↓':'Odłóż nóż';
-    $('ticket-label').textContent=panState==='cooking'?'SMAŻENIE…':'NA JUŻ';
-  }
-  function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2700);}
-  function pick(it){
-    if(held){toast('Najpierw odłóż '+labels[held.id].toLowerCase()+'.');return;}
-    held=it;camera.add(it.node);it.node.position.set(.34,-.32,-.86);it.node.rotation.set(0,0,it.id==='knife'?-.6:0);
-    if(it.id==='knife')it.node.rotation.y=-.3;
-    it.node.visible=true;updateHud();
-    toast('Podniesiono: '+labels[it.id]);
-  }
-  function releaseTo(parent,position){
-    const it=held;held=null;parent.add(it.node);it.node.position.copy(position);it.node.rotation.set(0,0,0);updateHud();return it;
-  }
-  function storeKnife(){releaseTo(world,knife.home);knife.node.rotation.y=.27;toast('Nóż odłożony.');}
-  function chop(){
-    if(!started||paused||finished||held?.id!=='knife'||!boardItem||boardItem.chopped)return;
-    const dist=camera.position.distanceTo(board.getWorldPosition(new T.Vector3()));
-    if(dist>3.1){toast('Podejdź do deski.');return;}
-    cuts++;knifeSwing=.22;
-    if(navigator.vibrate)navigator.vibrate(20);
-    if(cuts>=3){
-      boardItem.chopped=true;cutTypes.add(boardItem.id);
-      clear(boardItem.node);choppedPieces(boardItem.id,boardItem.node);
-      boardItem.node.userData.target.label='Pokrojony '+labels[boardItem.id].toLowerCase();
-      toast('Gotowe. Odłóż nóż i podnieś składnik.');
-    }else toast('Krojenie '+cuts+'/3');
+  function advance(){
+    stageIndex++;
+    if(stageIndex>=stages.length){finish();return;}
+    if(stage().type==='chop')resetGesture();
     updateHud();
   }
+  function updateHud(){
+    if(finished)return;
+    const s=stage(),recipe=recipes[s.phase];
+    $('dish').textContent=recipe.name;$('order-number').textContent='0'+(s.phase+1);
+    $('score').textContent=served+'/2';$('held-name').textContent=heldLabel();
+    $('ticket-label').textContent=s.type==='cook'?'SMAŻENIE':'DO ZROBIENIA';
+    $('task').textContent=s.type==='chop'?(motion?'Krój ruchem telefonu':'Krój: dotknij 3 razy'):s.task;
+    $('steps').replaceChildren(...Array.from({length:recipe.steps},(_,i)=>{
+      const el=document.createElement('i');el.className=i<s.step?'done':i===s.step?'current':'';return el;
+    }));
+    $('cut-meter').hidden=s.type!=='chop';
+    [...$('cut-meter').children].forEach((el,i)=>el.classList.toggle('done',i<cuts));
+  }
+  function pick(it){
+    held=it;camera.add(it.node);it.node.position.set(.13,-.30,-.70);it.node.rotation.set(0,0,0);
+    if(it.id==='knife')it.node.rotation.set(-.25,-.25,-.60);
+    it.node.visible=true;
+    advance();
+  }
+  function releaseTo(parent,position,rotation=0){
+    const it=held;held=null;parent.add(it.node);it.node.position.copy(position);it.node.rotation.set(0,rotation,0);return it;
+  }
   function placeBoard(){
-    if(!held||!['tomato','cucumber'].includes(held.id)){toast('Na desce połóż warzywo.');return;}
-    if(boardItem){toast('Deska jest zajęta.');return;}
-    if(held.chopped){toast('Przełóż pokrojone warzywo na talerz.');return;}
-    boardItem=releaseTo(board,new T.Vector3(0,.095,0));cuts=0;toast('Podnieś nóż i krój 3 razy.');
+    boardItem=releaseTo(board,new T.Vector3(0,.071,0));cuts=0;advance();
   }
+  function storeKnife(){releaseTo(world,knife.home,knife.rotation);knifeSwing=0;advance();}
+  function pickChopped(){const it=boardItem;boardItem=null;pick(it);}
   function plateItem(){
-    if(held?.id==='knife'){storeKnife();return;}
-    if(phase===0&&held?.chopped&&['tomato','cucumber'].includes(held.id)){
-      const type=held.id;const it=releaseTo(foodOnPlate,new T.Vector3(type==='tomato'?-.12:.12,0,0));
-      it.node.userData.target.label=labels[type];it.node.visible=false;
-      const group=choppedPieces(type,foodOnPlate);group.position.x=type==='tomato'?-.12:.12;
-      plateContents.add(type);toast('Na talerzu: '+labels[type].toLowerCase()+'.');updateHud();
-    }else if(phase===1&&held?.id==='cookedEgg'){
-      const it=releaseTo(foodOnPlate,new T.Vector3(0,0,0));it.node.visible=false;eggFood(foodOnPlate,true);
-      plateContents.add('cookedEgg');panState='plated';updateHud();toast('Jajko na talerzu. Wydaj zamówienie.');
-    }else toast('Najpierw przygotuj składnik zgodnie z zamówieniem.');
+    const it=releaseTo(world,new T.Vector3(0,0,0));
+    it.node.visible=false;
+    if(it.id==='cookedEgg')eggFood(plateFood,true);
+    else{
+      const food=choppedPieces(it.id,plateFood);
+      food.position.x=it.id==='tomato'?-.13:.13;
+    }
+    advance();
   }
+  function startCooking(){
+    const it=releaseTo(world,ingredients.egg.home);it.node.visible=false;
+    cookTime=0;eggFood(panFood,false);burnerGlow.visible=true;advance();
+  }
+  function takeEgg(){clear(panFood);pick(cooked);}
   function serve(){
-    const ready=phase===0?plateContents.has('tomato')&&plateContents.has('cucumber'):plateContents.has('cookedEgg');
-    if(!ready){toast('Dokończ zamówienie z biletu.');return;}
-    served++;if(navigator.vibrate)navigator.vibrate([30,30,60]);
-    if(phase===0){
-      clear(foodOnPlate);plateContents.clear();phase=1;updateHud();toast('Sałatka wydana! Teraz jajko sadzone.');
-    }else{
-      finished=true;const best=Number(localStorageSafe('get','linecook-best')||Infinity);
-      if(elapsed<best)localStorageSafe('set','linecook-best',String(elapsed));
-      $('result').textContent='2/2 zamówienia wydane. Czas serwisu '+formatTime(elapsed)+'. Najlepszy czas '+formatTime(Math.min(best,elapsed))+'.';
-      $('finish').hidden=false;$('hud').hidden=true;
+    served++;
+    if(navigator.vibrate)navigator.vibrate([30,25,55]);
+    clear(plateFood);
+    if(served===1)toast('Sałatka wydana! Teraz jajko.');
+    advance();
+  }
+  function finish(){
+    finished=true;
+    let best=elapsed;
+    try{best=Math.min(Number(localStorage.getItem('linecook-best-v2')||Infinity),elapsed);localStorage.setItem('linecook-best-v2',String(best));}catch(e){}
+    $('result').textContent='2/2 zamówienia wydane. Czas '+formatTime(elapsed)+'. Rekord '+formatTime(best)+'.';
+    $('finish').hidden=false;$('hud').hidden=true;highlight.visible=false;
+  }
+  function headingTo(node){const p=node.getWorldPosition(new T.Vector3());return Math.atan2(-p.x,-p.z);}
+  function angleToTarget(){return wrap(headingTo(stage().target)-yaw);}
+  function inReach(){return Math.abs(angleToTarget())<.57;}
+  function chop(){
+    if(!started||paused||finished||stage().type!=='chop'||!inReach())return false;
+    cuts++;knifeSwing=.26;
+    if(navigator.vibrate)navigator.vibrate(24);
+    clear(boardItem.node);choppedPieces(boardItem.id,boardItem.node,Math.min(5,cuts+2));
+    boardItem.node.userData.target.label='Pokrojone warzywo';
+    if(cuts>=3){
+      boardItem.chopped=true;toast('Gotowe!');advance();
+    }else updateHud();
+    return true;
+  }
+  function activate(){
+    if(!started||paused||finished)return;
+    const s=stage();
+    if(!inReach()){toast('Obróć się zgodnie ze strzałką.');return;}
+    if(s.type==='chop'){
+      if(motion)toast('Wykonaj krótki ruch telefonem w dół.');
+      else chop();
+      return;
+    }
+    if(s.type==='cook')return;
+    s.run();
+  }
+
+  // With the screen facing upwards, alpha tracks rotation around the vertical axis.
+  // Using it directly avoids a camera roll/yaw singularity when the phone is flat.
+  function resetGesture(){
+    gestureSign=0;gestureArmed=true;lastCutAt=-Infinity;gravityEstimate=null;
+  }
+  function recenter(show=true){
+    reference=raw?{...raw}:null;baseYaw=yaw;baseBeta=raw?.beta||0;
+    resetGesture();if(show)toast('Widok wycentrowany.');
+  }
+  function stroke(signal,threshold,now){
+    if(!motion||!started||paused||finished||stage().type!=='chop'||!inReach()||lastYawSpeed>2.7)return;
+    if(Math.abs(signal)<threshold*.35){gestureArmed=true;return;}
+    if(Math.abs(signal)<threshold||!gestureArmed||now-lastCutAt<400)return;
+    const sign=Math.sign(signal);
+    if(gestureSign!==0&&sign!==gestureSign)return;
+    gestureSign=sign;gestureArmed=false;
+    if(chop())lastCutAt=now;
+  }
+  function orientation(e){
+    if(![e.alpha,e.beta,e.gamma].every(v=>typeof v==='number'&&Number.isFinite(v)))return;
+    const rad=T.MathUtils.degToRad,now=performance.now();
+    const previous=raw,dt=(now-lastOrientationTime)/1000;
+    raw={alpha:rad(e.alpha),beta:rad(e.beta),gamma:rad(e.gamma)};
+    sensorAvailable=true;lastOrientationTime=now;
+    if(!motion)return;
+    if(!reference){recenter(false);return;}
+    yaw=baseYaw+wrap(raw.alpha-reference.alpha);
+    // Small pitch response, anchored to the downward camera view of the counter.
+    pitch=clamp(-.49+(raw.beta-baseBeta)*.42,-.75,-.30);
+    if(previous&&dt>0&&dt<.3){
+      lastYawSpeed=Math.abs(wrap(raw.alpha-previous.alpha)/dt);
+      // Tilt gesture fallback for devices that expose orientation but not acceleration.
+      if(now-lastMotionTime>350)stroke((raw.beta-previous.beta)/dt,1.65,now);
     }
   }
-  function localStorageSafe(action,key,value){try{return action==='get'?localStorage.getItem(key):localStorage.setItem(key,value);}catch(e){return null;}}
-  function usePan(){
-    if(!held&&panState==='ready'){cooked.node.visible=true;clear(eggInPan);burnerGlow.visible=false;pick(cooked);return;}
-    if(held?.id==='egg'&&phase===1&&panState==='empty'){
-      const it=releaseTo(world,ingredients.egg.home);it.node.visible=false;panState='cooking';panTime=0;eggFood(eggInPan,false);burnerGlow.visible=true;updateHud();toast('Jajko na patelni. Poczekaj 6 sekund.');
-    }else if(panState==='cooking')toast('Smażenie… jeszcze '+Math.ceil(6-panTime)+' s.');
-    else if(held)toast('Na tę patelnię potrzebujesz jajka.');
-    else toast('Patelnia jest pusta.');
+  function motionEvent(e){
+    if(!motion||!raw)return;
+    const now=performance.now();
+    let a=e.acceleration;
+    const direct=a&&[a.x,a.y,a.z].every(v=>typeof v==='number'&&Number.isFinite(v));
+    if(!direct)a=e.accelerationIncludingGravity;
+    if(!a||![a.x,a.y,a.z].every(v=>typeof v==='number'&&Number.isFinite(v)))return;
+    lastMotionTime=now;
+    const {beta,gamma}=raw;
+    // Project the device axes onto the world's vertical axis to isolate a knife-like stroke.
+    let vertical=-Math.cos(beta)*Math.sin(gamma)*a.x+Math.sin(beta)*a.y+Math.cos(beta)*Math.cos(gamma)*a.z;
+    if(!direct){
+      if(gravityEstimate===null)gravityEstimate=vertical;
+      gravityEstimate=gravityEstimate*.92+vertical*.08;
+      vertical-=gravityEstimate;
+    }
+    stroke(vertical,2.5,now);
   }
-  function interact(target){
-    if(!started||paused||finished)return;
-    if(!target){if(held?.id==='knife')storeKnife();else toast('Wyceluj w przedmiot lub dotknij go.');return;}
-    const id=target.id;
-    if(id==='board'){if(held?.id==='knife'){if(boardItem&&!boardItem.chopped)chop();else storeKnife();}else if(!held&&boardItem){pick(boardItem);boardItem=null;cuts=0;updateHud();}else placeBoard();return;}
-    if(id==='knifeRest'){if(held?.id==='knife')storeKnife();else if(!held)pick(knife);else toast('Najpierw odłóż składnik.');return;}
-    if(id==='plate'){if(held)plateItem();else serve();return;}
-    if(id==='pan'){usePan();return;}
-    if(id==='knife'){if(!held)pick(knife);else toast('Masz już przedmiot w ręku.');return;}
-    if(id==='cookedEgg'){usePan();return;}
-    const it=ingredients[id];
-    if(!it)return;
-    if(held?.id==='knife'&&boardItem===it){if(it.chopped)storeKnife();else chop();return;}
-    if(held){toast('Najpierw odłóż trzymany przedmiot.');return;}
-    if((phase===0&&id==='egg')||(phase===1&&id!=='egg')){toast('Sprawdź składniki bieżącego zamówienia.');return;}
-    pick(it);if(boardItem===it){boardItem=null;cuts=0;updateHud();}
-  }
-  // Touch raycasting, orientation sensing, and first-person movement.
-  const raycaster=new T.Raycaster();
-  const aim=new T.Vector2();
-  let yaw=0,pitch=-.36,motion=false,orientationSeen=false,raw=null,reference=null;
-  const base={yaw:0,pitch:0};
-  const deviceQ=new T.Quaternion(),deviceEuler=new T.Euler(0,0,0,'YXZ');
-  const screenQ=new T.Quaternion(),fixQ=new T.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
-  const axisZ=new T.Vector3(0,0,1),deviceAngles=new T.Euler(0,0,0,'YXZ');
-  let lastSensorTime=0,lastSensorPitch=0,chopArmed=true;
-  const clamp=T.MathUtils.clamp;
-  const wrapAngle=v=>Math.atan2(Math.sin(v),Math.cos(v));
-  function recenter(show=true){reference=raw?{...raw}:null;base.yaw=yaw;base.pitch=pitch;chopArmed=true;if(show)toast('Widok wycentrowany.');}
-  function sensor(e){
-    if(e.alpha===null||e.beta===null||e.gamma===null)return;
-    const r=T.MathUtils.degToRad;
-    const angle=window.screen.orientation?.angle??window.orientation??0;
-    deviceEuler.set(r(e.beta),r(e.alpha),-r(e.gamma),'YXZ');
-    deviceQ.setFromEuler(deviceEuler).multiply(fixQ).multiply(screenQ.setFromAxisAngle(axisZ,-r(angle)));
-    deviceAngles.setFromQuaternion(deviceQ,'YXZ');
-    raw={yaw:deviceAngles.y,pitch:deviceAngles.x};
-    orientationSeen=true;
-    if(!motion)return;
-    if(!reference){recenter(false);lastSensorPitch=raw.pitch;lastSensorTime=performance.now();return;}
-    yaw=base.yaw+wrapAngle(raw.yaw-reference.yaw);
-    pitch=clamp(base.pitch+raw.pitch-reference.pitch,-1.24,.75);
-    const now=performance.now(),dt=(now-lastSensorTime)/1000;
-    const speed=(raw.pitch-lastSensorPitch)/Math.max(dt,.015);
-    if(speed<-2.8&&chopArmed&&dt<.25&&held?.id==='knife'&&boardItem){chop();chopArmed=false;}
-    if(speed>.6)chopArmed=true;
-    lastSensorPitch=raw.pitch;lastSensorTime=now;
-  }
-  window.addEventListener('deviceorientation',sensor);
+  window.addEventListener('deviceorientation',orientation);
+  window.addEventListener('devicemotion',motionEvent);
   async function enableMotion(){
     try{
       if(!window.DeviceOrientationEvent)throw Error('brak czujników');
-      if(typeof window.DeviceOrientationEvent.requestPermission==='function'){
-        const permission=await window.DeviceOrientationEvent.requestPermission();
-        if(permission!=='granted')throw Error('brak zgody');
-      }
-      motion=true;recenter(false);$('mode-label').textContent='RUCH';$('toggle-motion').textContent='Przejdź do trybu dotyku';
-      setTimeout(()=>{if(motion&&!orientationSeen){motion=false;modeUI();toast('Czujniki niedostępne. Przeciągaj palcem, aby patrzeć.');}},2200);
+      // Both requests must be initiated directly by the same user gesture on iOS.
+      const orientationRequest=typeof window.DeviceOrientationEvent.requestPermission==='function'
+        ? window.DeviceOrientationEvent.requestPermission():Promise.resolve('granted');
+      const motionRequest=typeof window.DeviceMotionEvent?.requestPermission==='function'
+        ? window.DeviceMotionEvent.requestPermission():Promise.resolve('granted');
+      const [o]=await Promise.allSettled([orientationRequest,motionRequest]);
+      if(o.status!=='fulfilled'||o.value!=='granted')throw Error('brak zgody');
+      motion=true;sensorAvailable=false;raw=null;reference=null;lastMotionTime=0;recenter(false);modeUI();
+      setTimeout(()=>{
+        if(motion&&!sensorAvailable){motion=false;modeUI();updateHud();toast('Czujniki niedostępne. Przesuwaj palcem.');}
+      },2500);
       return true;
     }catch(error){motion=false;modeUI();return false;}
   }
   function modeUI(){
-    $('mode-label').textContent=motion?'RUCH':'DOTYK';$('toggle-motion').textContent=motion?'Przejdź do trybu dotyku':'Włącz tryb ruchu';
+    $('mode-label').textContent=motion?'OBRACAJ TELEFON PŁASKO':'PRZESUŃ PALCEM, ABY SIĘ OBRÓCIĆ';
+    $('toggle-motion').textContent=motion?'Przejdź do trybu dotyku':'Włącz tryb ruchu';
     $('recenter').hidden=!motion;
   }
-  function goTo(name,announce=true){
-    const places={prep:[-3.3,-1.97,0,-.34],board:[-.45,-1.94,0,-.34],stove:[2.50,-.57,-Math.PI/2,-.33],plate:[3.25,-1.96,0,-.34]};
-    const p=places[name];camera.position.set(p[0],1.62,p[1]);yaw=p[2];pitch=p[3];recenter(false);
-    document.querySelectorAll('[data-station]').forEach(b=>b.classList.toggle('active',b.dataset.station===name));
-    if(announce)toast({prep:'Stanowisko składników',board:'Deska do krojenia',stove:'Palnik',plate:'Wydawka'}[name]);
-  }
+  const raycaster=new T.Raycaster(),aim=new T.Vector2();
   function activeObject(node){
     while(node&&node!==world){
-      if(!node.visible)return false;
-      if(node===camera)return false;
+      if(!node.visible||node===camera)return false;
       node=node.parent;
     }
-    return true;
+    return node===world;
   }
-  function targetAt(x=0,y=0){
+  function objectAt(x,y){
     aim.set(x,y);raycaster.setFromCamera(aim,camera);
     const hits=raycaster.intersectObjects(interactables.filter(activeObject),true);
     for(const hit of hits){
-      if(hit.distance>3.3)continue;
-      let obj=hit.object;
-      while(obj&&!obj.userData.target)obj=obj.parent;
-      if(!obj||!activeObject(obj))continue;
-      const t=obj.userData.target;
-      if(t.id==='cookedEgg')continue;
-      if(t.id==='knifeRest'&&held?.id!=='knife'&&knife.node.parent===camera)continue;
-      return t;
+      let node=hit.object;
+      while(node&&!node.userData.target)node=node.parent;
+      if(node&&activeObject(node))return node;
     }
     return null;
   }
-  function getAction(t){
-    if(!t)return held?.id==='knife'?'Odłóż nóż':'Interakcja';
-    if(t.id==='board')return held?.id==='knife'?(boardItem&&!boardItem.chopped?'Krój':'Odłóż nóż'):held?'Odłóż':boardItem?'Podnieś':'Deska';
-    if(t.id==='pan')return held?.id==='egg'?'Wbij jajko':panState==='ready'?'Podnieś':panState==='cooking'?'Smażenie':'Patelnia';
-    if(t.id==='plate')return held?'Przełóż':'Wydaj';
-    if(t.id==='knifeRest')return held?.id==='knife'?'Odłóż nóż':'Podnieś nóż';
-    if(held?.id==='knife'&&boardItem?.id===t.id)return boardItem.chopped?'Odłóż nóż':'Krój';
-    return 'Podnieś';
-  }
-  let drag=null;
-  const canvas=$('scene');
-  canvas.addEventListener('pointerdown',e=>{
+  const canvas=$('scene');let drag=null;
+  function startPointer(e){
     if(!started||paused||finished)return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false};
     canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove',e=>{
+  }
+  function movePointer(e){
     if(!drag||drag.id!==e.pointerId)return;
-    const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;
-    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9)drag.moved=true;
-    if(drag.moved){
-      yaw-=dx*.005;pitch=clamp(pitch-dy*.005,-1.24,.75);
-      if(motion)recenter(false);
+    const dx=e.clientX-drag.lastX;
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;
+    if(drag.moved&&!motion){
+      // A single horizontal swipe turns the player without moving their feet.
+      yaw-=dx*2.7/Math.max(260,canvas.clientWidth);
     }
-    drag.lastX=e.clientX;drag.lastY=e.clientY;
-  });
-  canvas.addEventListener('pointerup',e=>{
+    drag.lastX=e.clientX;
+  }
+  function endPointer(e){
     if(!drag||drag.id!==e.pointerId)return;
     if(!drag.moved){
       const r=canvas.getBoundingClientRect();
-      interact(targetAt((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1));
+      const node=objectAt((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+      const target=stage().target;
+      if(node===target||(stage().type==='chop'&&(node===board||node===boardItem?.node)))activate();
+      else if(inReach())activate();
+      else toast('Obróć się zgodnie ze strzałką.');
     }
     drag=null;
-  });
-  canvas.addEventListener('pointercancel',()=>{drag=null;});
-  let joyX=0,joyY=0,joyId=null;
-  const joystick=$('joystick');
-  function joyMove(e){
-    const r=joystick.getBoundingClientRect(),radius=r.width*.34;
-    let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-    const dist=Math.hypot(x,y);if(dist>radius){x=x/dist*radius;y=y/dist*radius;}
-    joyX=x/radius;joyY=y/radius;$('stick').style.transform='translate('+x+'px,'+y+'px)';
   }
-  joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joystick.setPointerCapture(joyId);joyMove(e);});
-  joystick.addEventListener('pointermove',e=>{if(joyId===e.pointerId)joyMove(e);});
-  function resetJoy(){joyId=null;joyX=joyY=0;$('stick').style.transform='';}
-  joystick.addEventListener('pointerup',resetJoy);joystick.addEventListener('pointercancel',resetJoy);
+  canvas.addEventListener('pointerdown',startPointer);
+  canvas.addEventListener('pointermove',movePointer);
+  canvas.addEventListener('pointerup',endPointer);
+  canvas.addEventListener('pointercancel',()=>{drag=null;});
+  let actionSwipe=null,ignoreActionClick=false;
+  const actionButton=$('action');
+  actionButton.addEventListener('pointerdown',e=>{
+    if(motion)return;
+    actionSwipe={id:e.pointerId,x:e.clientX,lastX:e.clientX,moved:false};
+    actionButton.setPointerCapture(e.pointerId);
+  });
+  actionButton.addEventListener('pointermove',e=>{
+    if(!actionSwipe||actionSwipe.id!==e.pointerId)return;
+    if(Math.abs(e.clientX-actionSwipe.x)>8)actionSwipe.moved=true;
+    if(actionSwipe.moved)yaw-=(e.clientX-actionSwipe.lastX)*2.7/Math.max(260,canvas.clientWidth);
+    actionSwipe.lastX=e.clientX;
+  });
+  actionButton.addEventListener('pointerup',()=>{
+    ignoreActionClick=!!actionSwipe?.moved;actionSwipe=null;
+  });
+  actionButton.addEventListener('pointercancel',()=>{actionSwipe=null;ignoreActionClick=false;});
+  actionButton.onclick=()=>{if(ignoreActionClick){ignoreActionClick=false;return;}activate();};
   const keys=new Set();
   window.addEventListener('keydown',e=>{
-    keys.add(e.code);if(!started||paused||finished||e.repeat)return;
-    if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();interact(targetAt());}
-    if(e.code==='KeyC')chop();
+    if(!started||paused||finished||e.repeat)return;
+    if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){keys.add(e.code);e.preventDefault();}
+    if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();activate();}
+    if(e.code==='KeyC'&&!motion)chop();
     if(e.code==='Escape')pause();
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
-  window.addEventListener('blur',()=>{keys.clear();resetJoy();});
-  function walk(dt){
-    let x=joyX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);
-    let z=joyY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);
-    const len=Math.hypot(x,z);if(len>1){x/=len;z/=len;}
-    const speed=2.1;
-    camera.position.x=clamp(camera.position.x+(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed*dt,-3.45,3.45);
-    camera.position.z=clamp(camera.position.z+(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed*dt,-2.72,3.63);
-    if(keys.has('ArrowLeft'))yaw+=dt*1.6;if(keys.has('ArrowRight'))yaw-=dt*1.6;
-    if(keys.has('ArrowUp'))pitch=clamp(pitch+dt,-1.24,.75);if(keys.has('ArrowDown'))pitch=clamp(pitch-dt,-1.24,.75);
-  }
-  function formatTime(s){const n=Math.floor(s);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
-  function pause(){paused=true;resetJoy();$('pause-menu').hidden=false;}
-  $('pause').onclick=pause;$('resume').onclick=()=>{paused=false;$('pause-menu').hidden=true;};
+  window.addEventListener('blur',()=>{keys.clear();drag=null;actionSwipe=null;});
+  function pause(){paused=true;keys.clear();$('pause-menu').hidden=false;}
+  $('pause').onclick=pause;
+  $('resume').onclick=()=>{paused=false;$('pause-menu').hidden=true;};
   $('restart').onclick=reset;$('again').onclick=reset;
-  $('start-motion').onclick=async()=>{const ok=await enableMotion();reset();modeUI();if(!ok)toast('Nie udało się włączyć ruchu. Gra działa dotykowo.');};
-  $('start-touch').onclick=()=>{motion=false;reset();modeUI();};
-  $('toggle-motion').onclick=async()=>{if(motion)motion=false;else await enableMotion();modeUI();};
+  $('start-motion').onclick=async()=>{const ok=await enableMotion();reset();if(!ok)toast('Brak dostępu do czujników. Graj dotykiem.');};
+  $('start-touch').onclick=()=>{motion=false;reset();};
+  $('toggle-motion').onclick=async()=>{if(motion){motion=false;pitch=-.49;}else await enableMotion();modeUI();updateHud();};
   $('recenter').onclick=()=>recenter(true);
-  $('action').onclick=()=>interact(targetAt());
-  $('chop').onclick=()=>{if(boardItem&&!boardItem.chopped)chop();else if(held?.id==='knife')storeKnife();};
-  document.querySelectorAll('[data-station]').forEach(b=>b.onclick=()=>goTo(b.dataset.station));
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!finished&&!paused)pause();});
-  window.addEventListener('orientationchange',()=>{reference=null;});
-  function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  window.addEventListener('orientationchange',()=>{if(motion)recenter(false);});
+  function resize(){
+    const game=$('game'),w=game.clientWidth,h=game.clientHeight;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
   window.addEventListener('resize',resize);resize();
-  camera.position.set(1.6,1.8,2.8);yaw=.43;pitch=-.19;
+  function guide(){
+    const s=stage(),angle=angleToTarget(),ready=Math.abs(angle)<.57,cutting=s.type==='chop';
+    const targetLabel=s.target.userData.target?.label||'Przedmiot';
+    $('guide').classList.toggle('ready',ready);
+    $('guide-arrow').textContent=ready?(cutting?'↓':'✓'):angle>0?'↶':'↷';
+    $('guide-text').textContent=ready?(cutting?(motion?'Ruch nożem w dół':'Dotknij, aby ciąć'):'W zasięgu ręki'):angle>0?'Obróć w lewo':'Obróć w prawo';
+    $('reticle').classList.toggle('ready',ready);
+    $('target').textContent=ready?targetLabel:'';
+    actionButton.classList.toggle('ready',ready);
+    actionButton.classList.toggle('chopping',cutting&&ready);
+    actionButton.disabled=s.type==='cook';
+    const text=ready?(cutting?(motion?'Ruch w dół':'Krój '+cuts+'/3'):s.type==='cook'?'Smażenie '+Math.max(1,Math.ceil(6-cookTime))+' s':s.action):'Obróć się';
+    $('action-text').textContent=text;
+    $('action-icon').textContent=ready?(cutting?'↓':s.type==='serve'?'★':held?'↓':'✦'):angle>0?'↶':'↷';
+    const p=s.target.getWorldPosition(new T.Vector3());
+    // Ring around the expected tool or surface, shown only when within view.
+    highlight.position.set(p.x,Math.max(1.07,p.y+.012),p.z);
+    const scale=s.target===board||s.target===plate?1.6:s.target===pan?1.36:1;
+    highlight.scale.setScalar(scale);highlight.visible=ready&&!cutting;
+  }
+  // Idle view shows the graphic cooking counter behind the intro.
+  yaw=.22;pitch=-.48;
   let last=performance.now();
   function frame(now){
     requestAnimationFrame(frame);
-    const dt=Math.min(.05,(now-last)/1000);last=now;
+    const dt=Math.max(0,Math.min(.10,(now-last)/1000));last=now;
     if(started&&!paused&&!finished){
-      elapsed+=dt;walk(dt);
-      if(panState==='cooking'){
-        panTime+=dt;if(panTime>=6){panState='ready';clear(eggInPan);cookedMesh=eggFood(eggInPan,true);burnerGlow.visible=false;updateHud();toast('Jajko usmażone! Dotknij patelni, aby je podnieść.');}
+      elapsed+=dt;
+      if(!motion){
+        if(keys.has('ArrowLeft')||keys.has('KeyA'))yaw+=dt*2.1;
+        if(keys.has('ArrowRight')||keys.has('KeyD'))yaw-=dt*2.1;
       }
-      if(knifeSwing>0){knifeSwing=Math.max(0,knifeSwing-dt);knife.node.rotation.x=-Math.sin(knifeSwing/.22*Math.PI)*.8;}
+      if(stage().type==='cook'){
+        cookTime+=dt;
+        burnerGlow.visible=Math.floor(cookTime*4)%2===0;
+        if(cookTime>=6){clear(panFood);eggFood(panFood,true);burnerGlow.visible=false;advance();toast('Jajko usmażone!');}
+      }
+      if(knifeSwing>0&&held===knife){
+        knifeSwing=Math.max(0,knifeSwing-dt);
+        knife.node.rotation.x=-.25-Math.sin(knifeSwing/.26*Math.PI)*1.0;
+        knife.node.position.y=-.30-Math.sin(knifeSwing/.26*Math.PI)*.14;
+      }
       $('clock').textContent=formatTime(elapsed);
+      if(!finished)guide();
     }
     camera.rotation.set(pitch,yaw,0,'YXZ');
-    camera.updateMatrixWorld(true);
-    if(started&&!paused&&!finished){
-      const target=targetAt();
-      $('target').textContent=target?.label||'';
-      $('action-text').textContent=getAction(target);
-      $('action-icon').textContent=held?'↓':'✦';
-    }
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
