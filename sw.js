@@ -1,5 +1,5 @@
-const CACHE = 'line-cook-v2-1';
-const ASSETS = ['./','./index.html','./style.css?v=2','./game.js?v=2','./manifest.webmanifest?v=2','./icon-192.png','./icon-512.png','./vendor/three.min.js'];
+const CACHE = 'line-cook-v3';
+const ASSETS = ['./','./index.html','./style.css?v=3','./game.js?v=3','./manifest.webmanifest?v=3','./paper-grain.png?v=3','./icon-192.png','./icon-512.png','./vendor/three.min.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
