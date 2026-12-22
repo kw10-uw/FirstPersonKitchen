@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17251e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Line Cook — serwis</title>
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="Kuchnia 3D"></canvas>
+    <div id="hud" hidden>
+      <header class="top">
+        <div class="brand"><span class="live-dot"></span><strong>LINE COOK</strong><small> SERWIS 01</small></div>
+        <div class="stats"><span id="clock">00:00</span><span class="divider"></span><span id="score">0/2 dań</span></div>
+        <button id="pause" class="icon-button" aria-label="Menu gry">Ⅱ</button>
+      </header>
+      <section id="ticket" class="ticket" aria-live="polite">
+        <div class="ticket-top"><span>ZAMÓWIENIE <b id="order-number">01</b></span><span id="ticket-label">NA JUŻ</span></div>
+        <h2 id="dish"></h2>
+        <ol id="steps"></ol>
+      </section>
+      <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div id="target" class="target"></div>
+      <div id="toast" role="status"></div>
+      <div id="held" class="held"><span>W RĘKU</span><strong id="held-name">Pusto</strong></div>
+      <div id="joystick" class="joystick" aria-label="Przesuwaj, aby chodzić"><div class="joy-arrows">⌃<span>‹　›</span>⌄</div><div id="stick" class="stick"></div></div>
+      <div class="actions">
+        <button id="chop" class="secondary-action" hidden>Krój ↓</button>
+        <button id="action" class="main-action"><span id="action-icon">✦</span><b id="action-text">Interakcja</b></button>
+      </div>
+      <nav class="stations" aria-label="Przejdź do stanowiska">
+        <button data-station="prep">01 <span>Składniki</span></button>
+        <button data-station="board">02 <span>Deska</span></button>
+        <button data-station="stove">03 <span>Palnik</span></button>
+        <button data-station="plate">04 <span>Wydawka</span></button>
+      </nav>
+      <button id="recenter" class="recenter" aria-label="Wycentruj żyroskop">◎ <span>Wycentruj</span></button>
+      <div id="mode-label" class="mode-label">DOTYK</div>
+    </div>
+
+    <section id="intro" class="overlay">
+      <div class="intro-card">
+        <div class="eyebrow"><span class="live-dot"></span> SYMULATOR KUCHNI 3D · PROTOTYP</div>
+        <h1>LINE<br><em>COOK.</em></h1>
+        <p>Za chwilę zaczyna się serwis. Obracaj telefon, rozglądaj się po kuchni i przygotuj dwa zamówienia.</p>
+        <div class="instructions">
+          <div><b>01</b><span>Trzymaj telefon poziomo przed sobą.</span></div>
+          <div><b>02</b><span>Obracaj się, aby patrzeć. Joystick służy do chodzenia.</span></div>
+          <div><b>03</b><span>Dotykaj przedmiotów. Podnoś, odkładaj, krój i gotuj.</span></div>
+        </div>
+        <button id="start-motion" class="start primary">Włącz ruch i rozpocznij <span>↗</span></button>
+        <button id="start-touch" class="start alternate">Graj dotykiem / na komputerze <span>→</span></button>
+        <small class="fineprint">Wymaga zgody na czujniki w trybie ruchu.</small>
+      </div>
+      <div class="intro-bottom">MISE EN PLACE <span>●</span> DOBRY SERWIS.</div>
+    </section>
+
+    <section id="pause-menu" class="overlay" hidden>
+      <div class="dialog">
+        <span class="eyebrow">SERWIS WSTRZYMANY</span><h2>Chwila przerwy.</h2>
+        <button id="resume" class="start primary">Wróć do kuchni <span>→</span></button>
+        <button id="toggle-motion" class="start alternate">Włącz tryb ruchu</button>
+        <button id="restart" class="start alternate">Zacznij od nowa</button>
+        <p class="fineprint">Komputer: WASD, przeciąganie myszą, E — interakcja, C — krojenie.</p>
+      </div>
+    </section>
+    <section id="finish" class="overlay" hidden>
+      <div class="dialog"><span class="eyebrow">KONIEC SERWISU</span><h2>Dobra robota,<br>chef!</h2><p id="result"></p>
+        <button id="again" class="start primary">Nowy serwis <span>↗</span></button>
+      </div>
+    </section>
+    <div id="rotate"><span>↻</span><p>Obróć telefon poziomo</p><small>Najlepiej gra się w poziomie.</small></div>
+    <div id="error" role="alert" hidden></div>
+  </main>
+  <script src="./vendor/three.min.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
